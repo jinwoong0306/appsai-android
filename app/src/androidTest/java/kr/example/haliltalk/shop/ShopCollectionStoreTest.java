@@ -88,4 +88,34 @@ public final class ShopCollectionStoreTest extends InstrumentationTestCase {
             assertTrue(directory.delete());
         }
     }
+
+    public void testEveryAccessoryCanBeSavedWithoutChangingEconomy() {
+        try(SQLiteDatabase db=fixture()) {
+            ShopCollectionStore store=new ShopCollectionStore(db);
+            for(String item:kr.example.haliltalk.character.CharacterCatalog.allAccessoryIds()) {
+                store.setTarget(item);assertEquals(item,store.target());
+            }
+            for(String invalid:new String[]{"mail","CROWN","crown' OR 1=1 --"}) {
+                try{store.setTarget(invalid);fail("Invalid target must be rejected");}
+                catch(IllegalArgumentException expected){}
+            }
+            assertEquals(1L,DatabaseUtils.queryNumEntries(db,"shop_wishlist"));
+            assertEquals(500,new DemoShopStore(db).balance());
+            assertEquals(8L,DatabaseUtils.queryNumEntries(db,"owned_items"));
+            assertEquals(0L,DatabaseUtils.queryNumEntries(db,"purchases"));
+            assertEquals(0L,DatabaseUtils.queryNumEntries(db,"appearance"));
+        }
+    }
+
+    public void testConstructorDoesNotMigrateAndReadErrorsPropagate() {
+        try(SQLiteDatabase db=SQLiteDatabase.create(null)) {
+            ShopCollectionStore store=new ShopCollectionStore(db);
+            try{store.target();fail("Missing schema must propagate");}
+            catch(SQLiteException expected){}
+            try(android.database.Cursor cursor=db.rawQuery(
+                    "SELECT name FROM sqlite_master WHERE name='shop_wishlist'",null)) {
+                assertEquals(0,cursor.getCount());
+            }
+        }
+    }
 }
