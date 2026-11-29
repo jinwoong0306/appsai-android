@@ -1,6 +1,8 @@
 package kr.example.haliltalk;
 
 import android.app.AlertDialog;
+import android.app.Instrumentation;
+import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.view.View;
@@ -121,4 +123,41 @@ public final class LocalShopUiTest extends ShopFixtureTest {
             assertEquals(11,activity.visibleItems.size());assertEquals(500,activity.store.balance());
         });
     }
+
+    public void testAccountExitCannotChargeAnOpenConfirmation() throws Throwable {
+        android.content.SharedPreferences session=getInstrumentation().getTargetContext().getSharedPreferences("account_session",0);
+        try{
+            runTestOnUiThread(()->activity.confirmPurchase());
+            assertTrue(session.edit().putBoolean("guest_entered",false).commit());
+            runTestOnUiThread(()->{
+                activity.purchaseDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                assertTrue(activity.purchaseDialog.isShowing());
+                assertEquals(500,activity.store.balance());assertFalse(activity.store.owns("crown"));
+            });
+        }finally{assertTrue(session.edit().putBoolean("guest_entered",true).commit());}
+    }
+
+    public void testFriendlessOwnedActionOffersAppPicker() throws Throwable {
+        Instrumentation.ActivityMonitor monitor=getInstrumentation().addMonitor(MainActivity.class.getName(),
+                new Instrumentation.ActivityResult(0,null),true);
+        SQLiteDatabase original=activity.db;
+        try{
+            runTestOnUiThread(()->{
+                activity.db=fixture;activity.selected="coffee_cup";activity.refresh();
+                activity.findViewById(R.id.shop_buy).performClick();
+                assertTrue(activity.friendDialog.isShowing());
+                assertTrue(activity.friendDialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
+            });
+            EnhancementCapture.capture(getInstrumentation(),activity.friendDialog.getWindow(),"shop-friendless-add-action");
+            runTestOnUiThread(()->{
+                activity.db=original;
+                activity.friendDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            });
+            getInstrumentation().waitForIdleSync();assertEquals(1,monitor.getHits());
+        }finally{
+            getInstrumentation().removeMonitor(monitor);
+            runTestOnUiThread(()->activity.db=original);
+        }
+    }
+
 }
