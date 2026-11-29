@@ -71,6 +71,8 @@ public final class JourneyActivity extends FeatureActivity {
         });
         findViewById(R.id.journey_plan).setOnClickListener(v->editPlan(null));
         findViewById(R.id.journey_review).setOnClickListener(v->editReview(null));
+        findViewById(R.id.journey_adventure).setOnClickListener(v->startActivity(
+                new Intent(this,AdventureActivity.class).putExtra("friend_id",friend)));
         findViewById(R.id.journey_goals).setOnClickListener(v->startActivity(
                 new Intent(this,GoalsActivity.class).putExtra("friend_id",friend)));
         render();

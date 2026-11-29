@@ -116,6 +116,11 @@ public class MainActivity extends Activity {
             if(next==0)startNewFriend();
             else startActivity(new Intent(this,JourneyActivity.class).putExtra("friend_id",next));
         });
+        findViewById(R.id.home_adventure).setOnClickListener(v->{
+            renderJourneySummary();
+            startActivity(new Intent(this,AdventureActivity.class)
+                    .putExtra("friend_id",(Integer)findViewById(R.id.home_journey).getTag()));
+        });
         renderHomeFriends();
     }
     void renderHomeFriends(){

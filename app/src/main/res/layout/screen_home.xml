@@ -64,6 +64,8 @@
             <TextView android:id="@+id/home_journey_summary" style="@style/SecondaryText" />
             <TextView android:id="@+id/home_journey_next" style="@style/SecondaryText"
                 android:visibility="gone"/>
+            <Button android:id="@+id/home_adventure" style="@style/SecondaryButton"
+                android:text="@string/adventure_title" />
 
             <TextView
                 style="@style/SectionTitle"
