@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AdventureCopy" parent="BodyText">
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <style name="AdventureSupport" parent="SecondaryText">
+        <item name="android:textColor">@color/muted</item>
+    </style>
+</resources>

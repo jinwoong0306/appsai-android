@@ -131,6 +131,21 @@ public final class JourneyActivity extends FeatureActivity {
         JourneyStore.Summary summary=store.summary(friend,day);
         ((TextView)findViewById(R.id.journey_week)).setText(getString(R.string.journey_week_summary,
                 summary.activeDays7,summary.done7,summary.partial7,summary.rest7));
+        LinearLayout days=findViewById(R.id.journey_days);days.removeAllViews();
+        for(int offset=6;offset>=0;offset--){
+            String date=LocalDate.parse(day).minusDays(offset).toString();
+            JourneyStore.Entry entry=store.entry(friend,date);
+            View cell=getLayoutInflater().inflate(R.layout.row_journey_day,days,false);
+            cell.setTag(date);
+            ((TextView)cell.findViewById(R.id.journey_day_date)).setText(
+                    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("M월 d일 (E)",Locale.KOREAN)));
+            TextView outcome=cell.findViewById(R.id.journey_day_state);
+            outcome.setText(entry==null?getString(R.string.journey_day_none):status(entry.outcome));
+            outcome.setTag(entry==null?"none":entry.outcome);
+            cell.setContentDescription(formatDay(date)+" · "+
+                    (entry==null?getString(R.string.journey_day_unrecorded):status(entry.outcome)));
+            days.addView(cell);
+        }
         int next=1;
         for(int milestone:new int[]{1,3,7,14,30})if(milestone>summary.totalActiveDays){next=milestone;break;}
         ((TextView)findViewById(R.id.journey_milestone)).setText(summary.totalActiveDays>=30?
