@@ -66,9 +66,13 @@ public final class ShopActivity extends FeatureActivity {
         findViewById(R.id.shop_help).setOnClickListener(v->HelpGuide.show(this,"shop"));
         findViewById(R.id.shop_back).setOnClickListener(v->finish());
         BottomNavigation.bind(this,R.id.nav_shop,destination->{
-            if(destination==R.id.nav_customize&&getIntent().getBooleanExtra("wardrobe_return",false))finish();
+            if(destination==R.id.nav_customize&&getIntent().getBooleanExtra("wardrobe_return",false)){
+                setResult(RESULT_CANCELED,new Intent().putExtra(BottomNavigation.EXTRA_RETURN_BY_TAB,true));
+                BottomNavigation.finishTab(this);
+            }
             else navigateFeature(destination);
         });
+        BottomNavigation.animateTabArrival(this,getIntent());
         ListView list=findViewById(R.id.shop_list);
         header=getLayoutInflater().inflate(R.layout.view_shop_header,list,false);
         header.findViewById(R.id.shop_stage).setClipToOutline(true);

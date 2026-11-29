@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
         else if(b==null&&"apps".equals(getIntent().getStringExtra("destination")))apps();
         else home();
         showWelcomeIfNeeded();
+        if(b==null)BottomNavigation.animateTabArrival(this,getIntent());
     }
     @Override public void setContentView(int layout){
         super.setContentView(layout);
@@ -290,10 +291,13 @@ public class MainActivity extends Activity {
         ((TextView)findViewById(R.id.apps_count)).setText(getString(R.string.apps_count,allApps.size(),visibleApps.size()));
     }
     void navigateTo(int destination){
-        if(destination==R.id.nav_friends)home();
-        else if(destination==R.id.nav_apps)apps();
-        else if(destination==R.id.nav_customize)startActivity(new Intent(this,CustomizationActivity.class));
-        else if(destination==R.id.nav_shop)startActivity(new Intent(this,ShopActivity.class));
+        if(destination==R.id.nav_friends||destination==R.id.nav_apps){
+            if(destination==R.id.nav_friends)home();else apps();
+            BottomNavigation.fadeBody(this);
+        }else if(destination==R.id.nav_customize)
+            startActivity(BottomNavigation.tabIntent(new Intent(this,CustomizationActivity.class)));
+        else if(destination==R.id.nav_shop)
+            startActivity(BottomNavigation.tabIntent(new Intent(this,ShopActivity.class)));
     }
     void startNewFriend(){selectedPackage="";selectedLabel="";query="";apps();}
     @Override protected void onNewIntent(Intent intent){
@@ -302,6 +306,7 @@ public class MainActivity extends Activity {
         if("new_friend".equals(destination))startNewFriend();
         else if("apps".equals(destination))apps();
         else if("home".equals(destination))home();
+        BottomNavigation.animateTabArrival(this,intent);
     }
     void choose(String pkg,String name){
         Cursor c=db.rawQuery("SELECT id,name FROM friends WHERE package=?",new String[]{pkg});

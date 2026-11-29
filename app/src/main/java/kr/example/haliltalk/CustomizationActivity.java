@@ -56,12 +56,11 @@ public final class CustomizationActivity extends FeatureActivity {
             findViewById(R.id.wardrobe_save_error).setVisibility(View.GONE);
             appearance=saved.clone();scene=savedScene;render();
         });
-        findViewById(R.id.bottom_navigation).setTag("reference");
-        findViewById(R.id.bottom_navigation).setBackgroundResource(R.drawable.bg_reference_navbar);
         BottomNavigation.bind(this,R.id.nav_customize,destination->{
-            if(destination==R.id.nav_shop)openShop(appearance[slot+1]);
+            if(destination==R.id.nav_shop)openShop(appearance[slot+1],true);
             else confirmDiscard(()->navigateFeature(destination));
         });
+        BottomNavigation.animateTabArrival(this,getIntent());
         try(Cursor cursor=db.rawQuery("SELECT id,name FROM friends ORDER BY id DESC",null)){
             while(cursor.moveToNext()){friendIds.add(cursor.getInt(0));friendNames.add(cursor.getString(1));}
         }
@@ -84,9 +83,14 @@ public final class CustomizationActivity extends FeatureActivity {
     }
 
     void openShop(String item){
-        startActivityForResult(new android.content.Intent(this,ShopActivity.class)
+        openShop(item,false);
+    }
+
+    private void openShop(String item,boolean fromTab){
+        android.content.Intent intent=new android.content.Intent(this,ShopActivity.class)
                 .putExtra("item_id",item).putExtra("friend_id",friendId)
-                .putExtra("wardrobe_return",true),SHOP_REQUEST);
+                .putExtra("wardrobe_return",true);
+        startActivityForResult(fromTab?BottomNavigation.tabIntent(intent):intent,SHOP_REQUEST);
     }
 
     void applyShopItem(String item){
@@ -100,6 +104,10 @@ public final class CustomizationActivity extends FeatureActivity {
 
     @Override protected void onActivityResult(int request,int result,android.content.Intent data){
         super.onActivityResult(request,result,data);
+        if(request==SHOP_REQUEST&&result==RESULT_CANCELED&&data!=null
+                &&data.getBooleanExtra(BottomNavigation.EXTRA_RETURN_BY_TAB,false)){
+            BottomNavigation.fadeBody(this);
+        }
         if(request==SHOP_REQUEST&&result==RESULT_OK&&data!=null
                 &&friendId==data.getIntExtra("friend_id",0)
                 &&openedDatabase.equals(data.getStringExtra("shop_database"))

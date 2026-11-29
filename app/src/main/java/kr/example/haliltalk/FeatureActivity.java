@@ -44,16 +44,22 @@ public abstract class FeatureActivity extends Activity {
     }
 
     void openMain(boolean apps) {
-        startActivity(new Intent(this,MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra("destination",apps?"apps":"home"));
+        startActivity(mainIntent(apps));
         finish();
+    }
+
+    private Intent mainIntent(boolean apps){
+        return new Intent(this,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("destination",apps?"apps":"home");
     }
 
     void openSettings() { startActivity(new Intent(this,SettingsActivity.class)); }
     void navigateFeature(int destination) {
-        if(destination==R.id.nav_shop){startActivity(new Intent(this,ShopActivity.class));finish();}
-        else if(destination==R.id.nav_customize){startActivity(new Intent(this,CustomizationActivity.class));finish();}
-        else openMain(destination==R.id.nav_apps);
+        Intent target=destination==R.id.nav_shop?new Intent(this,ShopActivity.class):
+                destination==R.id.nav_customize?new Intent(this,CustomizationActivity.class):
+                mainIntent(destination==R.id.nav_apps);
+        startActivity(BottomNavigation.tabIntent(target));
+        BottomNavigation.finishTab(this);
     }
 }
