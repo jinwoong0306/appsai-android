@@ -8,6 +8,28 @@ import android.test.InstrumentationTestCase;
 import kr.example.haliltalk.shop.DemoShopStore;
 
 public final class ShopFlowTest extends GuestActivityTestCase {
+    public void testPreviewPickerMarksCurrentCharacterAfterReopening() throws Throwable {
+        ShopActivity activity=(ShopActivity)getInstrumentation().startActivitySync(new Intent()
+                .setClassName(getInstrumentation().getTargetContext(),ShopActivity.class.getName())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            getInstrumentation().waitForIdleSync();
+            runTestOnUiThread(()->{
+                activity.header.findViewById(R.id.shop_character).performClick();
+                android.widget.ListView choices=activity.characterDialog.getListView();
+                int original=java.util.Arrays.asList(kr.example.haliltalk.character.CharacterCatalog.CHARACTER_IDS).indexOf(activity.base);
+                assertEquals(original,choices.getCheckedItemPosition());
+                int next=(original+1)%choices.getCount();
+                choices.performItemClick(null,next,choices.getAdapter().getItemId(next));
+                assertFalse(activity.characterDialog.isShowing());
+                activity.header.findViewById(R.id.shop_character).performClick();
+                assertEquals(next,activity.characterDialog.getListView().getCheckedItemPosition());
+                activity.characterDialog.cancel();
+                assertEquals(kr.example.haliltalk.character.CharacterCatalog.CHARACTER_IDS[next],activity.base);
+            });
+        } finally {runTestOnUiThread(activity::finish);}
+    }
+
     public void testPreviewCancelConfirmAndOwnedState() throws Throwable {
         try(SQLiteDatabase fixture=SQLiteDatabase.create(null)){
             fixture.execSQL("CREATE TABLE appearance(hat TEXT,face TEXT,body TEXT,back TEXT,prop TEXT)");

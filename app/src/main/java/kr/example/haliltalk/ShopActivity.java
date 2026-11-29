@@ -70,8 +70,9 @@ public final class ShopActivity extends FeatureActivity {
         ((LinearLayout)header).addView(history,2);
         history.setOnClickListener(v->showHistory());
         header.findViewById(R.id.shop_character).setOnClickListener(v->characterDialog=new AlertDialog.Builder(this)
-                .setTitle(R.string.character_selection).setItems(CharacterCatalog.CHARACTER_NAMES,(dialog,index)->{
-                    base=CharacterCatalog.CHARACTER_IDS[index];refresh();
+                .setTitle(R.string.character_selection).setSingleChoiceItems(CharacterCatalog.CHARACTER_NAMES,
+                        java.util.Arrays.asList(CharacterCatalog.CHARACTER_IDS).indexOf(base),(dialog,index)->{
+                    base=CharacterCatalog.CHARACTER_IDS[index];dialog.dismiss();refresh();
                 }).setNegativeButton(android.R.string.cancel,null).show());
         findViewById(R.id.shop_buy).setOnClickListener(v->{
             if(selected!=null&&store.owns(selected))tryOn();else confirmPurchase();
