@@ -98,6 +98,7 @@ public final class ShopActivity extends FeatureActivity {
                 row.setBackgroundResource(id.equals(selected)?R.drawable.bg_selected_card:R.drawable.bg_card);
                 preview(row.findViewById(R.id.shop_row_character),id);
                 ((TextView)row.findViewById(R.id.shop_row_name)).setText(CharacterCatalog.itemName(id));
+                ((TextView)row.findViewById(R.id.shop_row_description)).setText(itemDescription(id));
                 ((TextView)row.findViewById(R.id.shop_row_price)).setText(store.owns(id)?getString(R.string.shop_owned):getString(R.string.shop_price,store.price(id)));
                 row.findViewById(R.id.shop_row_check).setVisibility(id.equals(selected)?View.VISIBLE:View.INVISIBLE);
                 return row;
@@ -124,6 +125,10 @@ public final class ShopActivity extends FeatureActivity {
             }
             public void onNothingSelected(AdapterView<?> parent){}
         });
+    }
+
+    String itemDescription(String id){
+        return getResources().getStringArray(R.array.shop_item_descriptions)[ShopCatalog.descriptionIndex(id)];
     }
 
     void preview(CharacterView view,String item){
@@ -155,7 +160,9 @@ public final class ShopActivity extends FeatureActivity {
         ((TextView)header.findViewById(R.id.shop_balance)).setText(getString(R.string.shop_balance,balance));
         ((Button)header.findViewById(R.id.shop_character)).setText(getString(R.string.shop_preview_character,CharacterCatalog.nameFor(base)));
         ((TextView)header.findViewById(R.id.shop_selected_name)).setText(selected==null?getString(R.string.shop_select_item):CharacterCatalog.itemName(selected));
+        ((TextView)header.findViewById(R.id.shop_selected_description)).setText(selected==null?"":itemDescription(selected));
         preview(header.findViewById(R.id.shop_preview),selected);
+        ((TextView)header.findViewById(R.id.shop_theme_description)).setText(getResources().getStringArray(R.array.shop_theme_descriptions)[theme]);
         ((TextView)header.findViewById(R.id.shop_results)).setText(getString(R.string.shop_results,visibleItems.size()));
         header.findViewById(R.id.shop_empty).setVisibility(visibleItems.isEmpty()?View.VISIBLE:View.GONE);
         renderCollection();

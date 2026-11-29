@@ -38,4 +38,21 @@ public final class ShopCatalogTest extends InstrumentationTestCase {
         assertFalse(ShopCatalog.matches("crown",0,6,0,false,90,500));
         assertFalse(ShopCatalog.matches("crown",0,0,4,false,90,500));
     }
+
+    public void testEveryExistingAccessoryHasOneThemeAndDescriptionIndex(){
+        String[] ids=CharacterCatalog.allAccessoryIds();
+        assertEquals(30,ids.length);
+        assertEquals(ids.length,getInstrumentation().getTargetContext().getResources().getStringArray(kr.example.haliltalk.R.array.shop_item_descriptions).length);
+        HashSet<String> unique=new HashSet<>();
+        int[] counts=new int[5];
+        for(int i=0;i<ids.length;i++){
+            assertTrue(unique.add(ids[i]));
+            int theme=ShopCatalog.themeFor(ids[i]);
+            assertTrue(theme>=1&&theme<=4);counts[theme]++;
+            assertEquals(i,ShopCatalog.descriptionIndex(ids[i]));
+        }
+        for(int i=1;i<=4;i++)assertTrue(counts[i]>0);
+        assertEquals(0,ShopCatalog.themeFor("unknown"));
+        assertEquals(-1,ShopCatalog.descriptionIndex("unknown"));
+    }
 }

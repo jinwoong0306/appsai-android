@@ -11,6 +11,7 @@
             android:layout_width="match_parent" android:layout_height="match_parent"/>
     </FrameLayout>
     <TextView android:id="@+id/shop_selected_name" style="@style/SectionTitle" android:layout_marginTop="0dp"/>
+    <TextView android:id="@+id/shop_selected_description" style="@style/SecondaryText"/>
     <Button android:id="@+id/shop_character" style="@style/SecondaryButton"/>
     <Button android:id="@+id/collection_set" style="@style/SecondaryButton" android:text="@string/collection_set"/>
     <Button android:id="@+id/shop_filters_toggle" style="@style/SecondaryButton" android:text="@string/shop_filters_open"/>
@@ -22,6 +23,7 @@
         <TextView style="@style/BodyText" android:text="@string/shop_filter_label" android:labelFor="@+id/shop_filter"/>
         <Spinner android:id="@id/shop_filter" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="48dp"/>
+        <TextView android:id="@+id/shop_theme_description" style="@style/SecondaryText"/>
         <TextView style="@style/BodyText" android:text="@string/shop_slot_label"/>
         <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
             <LinearLayout android:id="@+id/shop_categories" android:layout_width="wrap_content"

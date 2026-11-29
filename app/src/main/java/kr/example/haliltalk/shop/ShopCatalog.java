@@ -32,4 +32,10 @@ public final class ShopCatalog {
                 && (ownership == 0 || ownership == 1 && owned || ownership == 2 && !owned
                 || ownership == 3 && !owned && price >= 0 && price <= balance);
     }
+
+    public static int descriptionIndex(String id) {
+        String[] ids=CharacterCatalog.allAccessoryIds();
+        for(int i=0;i<ids.length;i++)if(ids[i].equals(id))return i;
+        return -1;
+    }
 }
