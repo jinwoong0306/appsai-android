@@ -12,6 +12,11 @@
     <style name="AdventureLabel" parent="AdventureSupport">
         <item name="android:textStyle">bold</item>
     </style>
+    <style name="AdventureMission" parent="AdventureCopy">
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
     <style name="AdventureDisclosure" parent="SecondaryButton">
         <item name="android:gravity">start|center_vertical</item>
         <item name="android:paddingStart">0dp</item>
@@ -23,6 +28,14 @@
         <item name="android:drawablePadding">8dp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textSize">17sp</item>
+    </style>
+    <style name="AdventurePrimary" parent="ReferenceAction">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:background">@drawable/bg_mission_primary</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:textColor">@android:color/white</item>
     </style>
     <style name="AdventureDivider">
         <item name="android:layout_width">match_parent</item>
@@ -57,11 +70,12 @@
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">8dp</item>
     </style>
-    <string name="adventure_title">친구와 작은 모험</string>
-    <string name="adventure_empty">함께할 친구가 아직 없어요.\n친구를 만들고 모험을 시작해요.</string>
+    <string name="adventure_title">미션</string>
+    <string name="adventure_empty">친구를 추가하면 함께할 미션을 정하고, 시도한 날을 모을 수 있어요.</string>
     <string name="adventure_add_friend">함께할 친구 만들기</string>
     <string name="adventure_no_route">아직 시작한 도전이 없어요.</string>
     <string name="adventure_progress_heading">도전 진행</string>
+    <string name="adventure_today_date">오늘의 미션 · %1$s</string>
     <string name="adventure_route_progress">%1$s · %2$d / %3$d일 시도\n시작: %4$s</string>
     <string name="adventure_route_complete">%1$s · %2$d / %3$d일 시도 · 도착!\n시작: %4$s</string>
     <string name="adventure_route_numbers">%1$d일 중 %2$d일 시도</string>
@@ -93,11 +107,11 @@
     <string name="adventure_quest_reflection_done">한 줄 · 저장 완료</string>
     <string name="adventure_quest_reflection_open">한 줄 · 선택 기록</string>
     <string name="adventure_today_action">%1$s</string>
-    <string name="adventure_today_none">오늘 함께할 행동을 정해보세요.</string>
-    <string name="adventure_feedback_none">오늘의 작은 모험을 시작해요.</string>
-    <string name="adventure_feedback_planned">오늘 계획을 시도해볼 차례예요.</string>
-    <string name="adventure_feedback_done">오늘 해낸 시도가 남았어요.</string>
-    <string name="adventure_feedback_partial">오늘 조금 시도한 기록이 남았어요.</string>
+    <string name="adventure_today_none">아직 정한 미션이 없어요</string>
+    <string name="adventure_feedback_none">책 한 쪽 읽기처럼 작은 행동 하나면 충분해요.</string>
+    <string name="adventure_feedback_planned">계획됨 · 해본 뒤 기록해요.</string>
+    <string name="adventure_feedback_done">완료 · 오늘의 시도를 기록했어요.</string>
+    <string name="adventure_feedback_partial">일부 완료 · 오늘의 시도를 기록했어요.</string>
     <string name="adventure_feedback_rest">오늘은 휴식으로 기록했어요.</string>
     <string name="adventure_feedback_named">%1$s · %2$s</string>
     <string name="adventure_suggestion_theme">%1$s · 고른 행동은 초안으로 열려요.</string>
@@ -110,7 +124,9 @@
     <string-array name="adventure_actions_challenge">
         <item>미뤄둔 일의 첫 줄 적기</item><item>어려운 문제 한 줄만 읽기</item><item>새로운 길로 1분 걷기</item>
     </string-array>
-    <string name="adventure_primary">오늘 퀘스트 하기</string>
+    <string name="adventure_primary">오늘 미션 정하기</string>
+    <string name="adventure_primary_review">시도 기록하기</string>
+    <string name="adventure_primary_history">오늘 기록 보기</string>
     <string name="adventure_stamps">이 친구와 누적 %1$d일 시도</string>
     <string-array name="adventure_postcard_names">
         <item>첫 인사의 엽서</item><item>햇살 산책 엽서</item><item>함께 읽는 엽서</item><item>편안한 저녁 엽서</item>

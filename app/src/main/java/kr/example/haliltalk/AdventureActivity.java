@@ -219,11 +219,6 @@ public final class AdventureActivity extends FeatureActivity {
         return index<0?"":names.get(index);
     }
 
-    private String formatDay(String iso){
-        return LocalDate.parse(iso).format(java.time.format.DateTimeFormatter
-                .ofPattern("yyyy년 M월 d일",java.util.Locale.KOREAN));
-    }
-
     private String routeName(int days){
         return getResources().getStringArray(R.array.adventure_route_names)[days==14?2:days==7?1:0];
     }
@@ -271,14 +266,17 @@ public final class AdventureActivity extends FeatureActivity {
         TextView note=findViewById(R.id.adventure_quest_reflection);
         note.setText(reflection?R.string.adventure_quest_reflection_done:R.string.adventure_quest_reflection_open);
         note.setTag(reflection);
+        note.setVisibility(reflection?View.VISIBLE:View.GONE);
         ((TextView)findViewById(R.id.adventure_today_action)).setText(entry==null?
                 getString(R.string.adventure_today_none):getString(R.string.adventure_today_action,entry.action));
-        ((TextView)findViewById(R.id.adventure_date)).setText(formatDay(day));
+        ((TextView)findViewById(R.id.adventure_date)).setText(
+                getString(R.string.adventure_today_date,KoreanUi.day(day)));
+        ((Button)findViewById(R.id.adventure_primary)).setText(entry==null?
+                R.string.adventure_primary:reviewed?R.string.adventure_primary_history:R.string.adventure_primary_review);
         int feedback=entry==null?R.string.adventure_feedback_none:"done".equals(entry.outcome)?
                 R.string.adventure_feedback_done:"partial".equals(entry.outcome)?R.string.adventure_feedback_partial:
                 "rest".equals(entry.outcome)?R.string.adventure_feedback_rest:R.string.adventure_feedback_planned;
-        ((TextView)findViewById(R.id.adventure_feedback)).setText(
-                getString(R.string.adventure_feedback_named,name(friend),getString(feedback)));
+        ((TextView)findViewById(R.id.adventure_feedback)).setText(feedback);
     }
 
     private void renderSuggestions(int days){
@@ -342,7 +340,7 @@ public final class AdventureActivity extends FeatureActivity {
 
     private String confirmation(){
         return getString(R.string.adventure_confirm,name(pendingFriend),routeName(pendingDays),
-                pendingDays,formatDay(pendingDay))+(dialogError.isEmpty()?"":"\n\n"+dialogError);
+                pendingDays,KoreanUi.day(pendingDay))+(dialogError.isEmpty()?"":"\n\n"+dialogError);
     }
 
     private void showPendingDialog(){

@@ -445,6 +445,32 @@ public final class AdventureFlowTest extends GuestActivityTestCase {
         }
     }
 
+    public void testQuestBoardUsesSavedPlanReviewAndOptionalReflection() throws Throwable {
+        adventures.choose(friend,3,day);
+        launch();
+        assertEquals(Boolean.FALSE,activity.findViewById(R.id.adventure_quest_plan).getTag());
+        assertEquals(Boolean.FALSE,activity.findViewById(R.id.adventure_quest_review).getTag());
+        assertEquals(Boolean.FALSE,activity.findViewById(R.id.adventure_quest_reflection).getTag());
+        show(R.id.adventure_date);capture("quest-no-entry");
+        journeys.savePlan(friend,day,"물 한 잔 마시기","","",1);refresh();
+        assertEquals(Boolean.TRUE,activity.findViewById(R.id.adventure_quest_plan).getTag());
+        assertEquals(Boolean.FALSE,activity.findViewById(R.id.adventure_quest_review).getTag());
+        show(R.id.adventure_date);capture("quest-planned");
+        journeys.review(friend,day,"rest","",2);refresh();
+        assertEquals(Boolean.TRUE,activity.findViewById(R.id.adventure_quest_review).getTag());
+        assertEquals(Boolean.FALSE,activity.findViewById(R.id.adventure_quest_reflection).getTag());
+        assertEquals(0,adventures.activeDays(friend,day));
+        show(R.id.adventure_date);capture("quest-rest");
+        journeys.review(friend,day,"partial","내일도 작게 시작하기",3);refresh();
+        assertEquals(Boolean.TRUE,activity.findViewById(R.id.adventure_quest_reflection).getTag());
+        assertEquals(1,adventures.activeDays(friend,day));
+        show(R.id.adventure_date);capture("quest-partial");
+        journeys.review(friend,day,"done","",4);refresh();
+        assertEquals(Boolean.FALSE,activity.findViewById(R.id.adventure_quest_reflection).getTag());
+        assertEquals(1,adventures.activeDays(friend,day));
+        show(R.id.adventure_date);capture("quest-done");
+    }
+
     public void testFriendSelectionSeparatesChoicesQuestAndPostcards() throws Throwable {
         adventures.choose(friend,3,day);reviewed(friend,day,"done","");
         adventures.choose(other,14,day);reviewed(other,day,"rest","");
