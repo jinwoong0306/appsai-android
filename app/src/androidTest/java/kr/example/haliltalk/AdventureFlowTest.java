@@ -135,6 +135,13 @@ public final class AdventureFlowTest extends GuestActivityTestCase {
         assertFalse(gallery.getChildAt(1).isActivated());
         assertEquals(View.GONE,gallery.getChildAt(1).findViewById(R.id.adventure_postcard_art).getVisibility());
         final View locked=gallery.getChildAt(1);
+        for(int i=0;i<2;i++){
+            View card=gallery.getChildAt(i);
+            android.widget.Button action=card.findViewById(R.id.adventure_postcard_open);
+            CharSequence title=((android.widget.TextView)card.findViewById(R.id.adventure_postcard_title)).getText();
+            assertEquals(activity.getString(R.string.adventure_postcard_action_label,title,action.getText()),
+                    action.getContentDescription());
+        }
         runTestOnUiThread(()->locked.findViewById(R.id.adventure_postcard_open).performClick());
         assertTrue(activity.prompt.isShowing());confirm();
         journeys.review(friend,day,"done","Now attempted",3);

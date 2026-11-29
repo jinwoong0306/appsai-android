@@ -83,6 +83,7 @@
     <string name="adventure_postcard_earned">누적 %1$d일 달성 · 열어볼 수 있어요</string>
     <string name="adventure_postcard_locked">누적 %1$d일에 열려요 · 앞으로 %2$d일 시도</string>
     <string name="adventure_postcard_open">엽서 펼쳐보기</string>
+    <string name="adventure_postcard_action_label">%1$s: %2$s</string>
     <string name="adventure_postcard_requirement">열리는 조건 보기</string>
     <string name="adventure_postcard_message">%1$s과 남긴 작은 시도가 이 장면을 열었어요.\n누적 %2$d일의 엽서예요.</string>
     <string name="adventure_error_read">기록을 불러오지 못했어요. 저장 공간을 확인한 뒤 아래 버튼으로 다시 시도해 주세요.</string>

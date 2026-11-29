@@ -304,6 +304,7 @@ public final class AdventureActivity extends FeatureActivity {
         Button open=card.findViewById(R.id.adventure_postcard_open);
         open.setVisibility(reveal?View.GONE:View.VISIBLE);
         open.setText(earned?R.string.adventure_postcard_open:R.string.adventure_postcard_requirement);
+        open.setContentDescription(getString(R.string.adventure_postcard_action_label,title,open.getText()));
         open.setOnClickListener(v->{
             pendingFriend=owner;pendingCard=index;dialogKind="postcard";dialogError="";
             showPendingDialog();
