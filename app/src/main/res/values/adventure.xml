@@ -142,4 +142,15 @@
     <string name="adventure_error_session">계정 상태가 바뀌었어요. 저장하지 않았어요. 창을 닫고 현재 계정에서 다시 열어 주세요.</string>
     <string name="adventure_error_day">날짜가 바뀌었어요. 저장하지 않았어요. 창을 닫은 뒤 오늘 날짜로 다시 골라 주세요.</string>
     <string name="adventure_retry">다시 불러오기</string>
+    <string name="adventure_reward_balance">보유 코인 %1$,d개</string>
+    <string name="adventure_reward_available">오늘 시도 기록으로 코인을 받을 수 있어요.</string>
+    <string name="adventure_reward_claimed">오늘 코인 받기 완료 · 계정당 하루 한 번</string>
+    <string name="adventure_reward_no_attempt">해냈어요·조금 했어요 기록 후 받을 수 있어요.</string>
+    <string name="adventure_reward_limit">코인 보관 한도에 도달했어요.</string>
+    <string name="adventure_reward_claim">코인 %1$d개 받기</string>
+    <string name="adventure_reward_shop">소품 상점 보기</string>
+    <string name="adventure_reward_confirm_title">오늘의 코인을 받을까요?</string>
+    <string name="adventure_reward_confirm">%1$s과 직접 기록한 오늘의 시도\n날짜: %2$s\n코인 %3$d개를 현재 계정·기기의 지갑에 더해요.\n\n현재 코인 %4$,d개\n모든 친구를 합쳐 오늘 한 번만 받을 수 있어요. 기록 삭제로 다시 지급되지 않아요. 실제 돈이나 XP가 아니에요.</string>
+    <string name="adventure_reward_confirm_save">확인하고 받기</string>
+    <string name="adventure_reward_error">보상을 저장하지 못했어요. 잔액과 지급 기록은 바꾸지 않았어요. 같은 창에서 다시 시도해 주세요.</string>
 </resources>

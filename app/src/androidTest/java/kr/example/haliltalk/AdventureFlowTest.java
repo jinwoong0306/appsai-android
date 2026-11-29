@@ -16,6 +16,7 @@ import android.widget.Spinner;
 import android.widget.ScrollView;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import kr.example.haliltalk.data.QuestRewardStore;
 import java.time.LocalDate;
 import kr.example.haliltalk.auth.AccountSession;
 import kr.example.haliltalk.data.AdventureStore;
@@ -32,6 +33,8 @@ public final class AdventureFlowTest extends GuestActivityTestCase {
     private JourneyActivity journey;
     private int friend,other;
     private String day;
+    private boolean rewardFixture;
+    private int originalBalance;
 
     @Override protected void setUp() throws Exception {
         assertFalse("Adventure UI fixtures require an isolated verification application",
@@ -60,6 +63,13 @@ public final class AdventureFlowTest extends GuestActivityTestCase {
             getInstrumentation().waitForIdleSync();
             if(db!=null){
                 db.execSQL("DROP TRIGGER IF EXISTS qa_adventure_reject");
+                db.execSQL("DROP TRIGGER IF EXISTS qa_adventure_reward_reject");
+                if(rewardFixture){
+                    db.delete("quest_reward_receipts","day=?",new String[]{day});
+                    db.delete("coin_ledger","event_key=?",new String[]{"quest:"+day});
+                    ContentValues wallet=new ContentValues();wallet.put("balance",originalBalance);
+                    db.update("demo_wallet",wallet,"id=1",null);
+                }
                 db.delete("friends","id IN (?,?)",new String[]{""+friend,""+other});
             }
             if(helper!=null)helper.close();
@@ -489,5 +499,50 @@ public final class AdventureFlowTest extends GuestActivityTestCase {
         selectFriend(friend);
         assertEquals(1,((ProgressBar)activity.findViewById(R.id.adventure_progress)).getProgress());
         assertTrue(((LinearLayout)activity.findViewById(R.id.adventure_gallery)).getChildAt(0).isActivated());
+    }
+
+    public void testDemoRewardRequiresConfirmationAndRetriesAtomicallyOnceAcrossFriends() throws Throwable {
+        QuestRewardStore rewards=new QuestRewardStore(db);
+        try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM quest_reward_receipts WHERE day=?",new String[]{day})){
+            c.moveToFirst();assertEquals("Reward test requires an unclaimed isolated day",0,c.getInt(0));
+        }
+        try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM coin_ledger WHERE event_key=?",new String[]{"quest:"+day})){
+            c.moveToFirst();assertEquals("Reward fixture must not retain a previous ledger event",0,c.getInt(0));
+        }
+        originalBalance=balance();rewardFixture=true;
+        reviewed(friend,day,"partial","");reviewed(other,day,"done","");
+        launch();show(R.id.adventure_reward_balance);
+        assertEquals(QuestRewardStore.Status.AVAILABLE,
+                activity.findViewById(R.id.adventure_reward_status).getTag());
+        assertEquals(originalBalance,balance());capture("reward-available");
+        click(R.id.adventure_reward_claim);
+        assertNotNull(activity.rewardDialog);assertTrue(activity.rewardDialog.isShowing());
+        assertEquals(originalBalance,balance());
+        assertEquals(QuestRewardStore.Status.AVAILABLE,rewards.status(friend,day));
+        capture("reward-confirm");
+        db.execSQL("CREATE TRIGGER qa_adventure_reward_reject BEFORE UPDATE OF balance ON demo_wallet"
+                +" BEGIN SELECT RAISE(ABORT,'qa reward wallet rejected'); END");
+        try{
+            confirm();assertTrue(activity.rewardDialog.isShowing());
+            assertEquals(originalBalance,balance());
+            assertEquals(QuestRewardStore.Status.AVAILABLE,rewards.status(friend,day));
+            assertEquals(View.VISIBLE,activity.findViewById(R.id.adventure_error).getVisibility());
+            capture("reward-error");
+            recreate();assertNotNull(activity.rewardDialog);assertTrue(activity.rewardDialog.isShowing());
+            assertEquals(originalBalance,balance());capture("reward-error-restored");
+        }finally{db.execSQL("DROP TRIGGER qa_adventure_reward_reject");}
+        confirm();
+        assertEquals(originalBalance+QuestRewardStore.REWARD,balance());
+        assertEquals(QuestRewardStore.Status.ALREADY_CLAIMED,
+                activity.findViewById(R.id.adventure_reward_status).getTag());
+        assertFalse(activity.findViewById(R.id.adventure_reward_claim).isEnabled());
+        assertEquals(View.VISIBLE,activity.findViewById(R.id.adventure_reward_shop).getVisibility());
+        show(R.id.adventure_reward_balance);capture("reward-claimed");
+        journeys.delete(friend,day);selectFriend(other);show(R.id.adventure_reward_balance);
+        assertEquals(QuestRewardStore.Status.ALREADY_CLAIMED,
+                activity.findViewById(R.id.adventure_reward_status).getTag());
+        assertFalse(activity.findViewById(R.id.adventure_reward_claim).isEnabled());
+        assertEquals(originalBalance+QuestRewardStore.REWARD,balance());
+        capture("reward-other-friend-already-claimed");
     }
 }

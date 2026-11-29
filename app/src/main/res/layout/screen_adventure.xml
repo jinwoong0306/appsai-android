@@ -54,6 +54,17 @@
                     <TextView android:id="@+id/adventure_quest_reflection" style="@style/AdventureSupport"
                         android:visibility="gone"/>
                 </LinearLayout>
+                <LinearLayout android:id="@+id/adventure_reward_panel" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical"
+                    android:padding="14dp" android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_reference_card">
+                    <TextView android:id="@+id/adventure_reward_balance" style="@style/AdventureCopy"/>
+                    <TextView android:id="@+id/adventure_reward_status" style="@style/AdventureSupport"
+                        android:layout_marginTop="4dp" android:accessibilityLiveRegion="polite"/>
+                    <Button android:id="@+id/adventure_reward_claim" style="@style/SecondaryButton"/>
+                    <Button android:id="@+id/adventure_reward_shop" style="@style/SecondaryButton"
+                        android:text="@string/adventure_reward_shop" android:visibility="gone"/>
+                </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="12dp" android:paddingStart="16dp"
                     android:paddingEnd="16dp" android:paddingTop="14dp"

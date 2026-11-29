@@ -25,8 +25,9 @@ import kr.example.haliltalk.character.CharacterView;
 import kr.example.haliltalk.data.AdventureStore;
 import kr.example.haliltalk.data.FriendsDatabase;
 import kr.example.haliltalk.data.JourneyStore;
+import kr.example.haliltalk.data.QuestRewardStore;
 
-/** Explicit route choices and local daily records; no automatic completion or coin rewards. */
+/** Native participation loop. Routes and coin rewards require separate explicit confirmation. */
 public final class AdventureActivity extends FeatureActivity {
     private static final int[] STAMPS={1,3,7,14};
     private static final int[] SCENES={R.drawable.scene_garden,R.drawable.scene_study,
@@ -37,6 +38,7 @@ public final class AdventureActivity extends FeatureActivity {
     private SQLiteDatabase db;
     private AdventureStore adventures;
     private JourneyStore journeys;
+    private QuestRewardStore rewards;
     private final List<Integer> friends=new ArrayList<>();
     private final List<String> names=new ArrayList<>();
     private int friend,selectedDays=3,suggestionIndex,activeRouteDays;
@@ -49,6 +51,7 @@ public final class AdventureActivity extends FeatureActivity {
     private int pendingFriend,pendingDays,pendingCard;
     // The owned dialog remains observable for deterministic interaction and recreation tests.
     AlertDialog prompt;
+    AlertDialog rewardDialog;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -86,6 +89,11 @@ public final class AdventureActivity extends FeatureActivity {
         renderSections();
         findViewById(R.id.adventure_primary).setOnClickListener(v->primary());
         findViewById(R.id.adventure_choose).setOnClickListener(v->confirmRoute());
+        findViewById(R.id.adventure_reward_claim).setOnClickListener(v->confirmReward());
+        findViewById(R.id.adventure_reward_shop).setOnClickListener(v->{
+            if(sameSession())startActivity(new Intent(this,ShopActivity.class).putExtra("friend_id",friend));
+            else error(getString(R.string.adventure_error_session));
+        });
         ((Spinner)findViewById(R.id.adventure_friend)).setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener(){
                     @Override public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
@@ -140,6 +148,7 @@ public final class AdventureActivity extends FeatureActivity {
             error(getString(R.string.adventure_error_session));
             findViewById(R.id.adventure_primary).setEnabled(false);
             findViewById(R.id.adventure_choose).setEnabled(false);
+            findViewById(R.id.adventure_reward_claim).setEnabled(false);
             return;
         }
         day=LocalDate.now().toString();
@@ -147,7 +156,7 @@ public final class AdventureActivity extends FeatureActivity {
             if(db==null){
                 if(helper==null)helper=new FriendsDatabase(this);
                 db=helper.getWritableDatabase();
-                adventures=new AdventureStore(db);journeys=new JourneyStore(db);
+                adventures=new AdventureStore(db);journeys=new JourneyStore(db);rewards=new QuestRewardStore(db);
             }
             binding=true;
             friends.clear();names.clear();
@@ -182,6 +191,7 @@ public final class AdventureActivity extends FeatureActivity {
                     R.id.adventure_route_fourteen:selectedDays==7?R.id.adventure_route_seven:R.id.adventure_route_three);
             renderRoute(choice);
             renderToday(journeys.entry(friend,day));
+            renderReward();
             renderSuggestions(choice==null?selectedDays:choice.days);
             renderGallery();
             loaded=true;
@@ -190,6 +200,7 @@ public final class AdventureActivity extends FeatureActivity {
             ((Button)findViewById(R.id.adventure_primary)).setText(R.string.adventure_retry);
             findViewById(R.id.adventure_primary).setEnabled(true);
             findViewById(R.id.adventure_choose).setEnabled(false);
+            findViewById(R.id.adventure_reward_claim).setEnabled(false);
         }finally{binding=false;}
     }
 
@@ -290,6 +301,34 @@ public final class AdventureActivity extends FeatureActivity {
         binding=previous;
     }
 
+    private int balance(){
+        try(Cursor c=db.rawQuery("SELECT balance FROM demo_wallet WHERE id=1",null)){
+            c.moveToFirst();return c.getInt(0);
+        }
+    }
+
+    private int rewardStatus(QuestRewardStore.Status status){
+        return status==QuestRewardStore.Status.AVAILABLE?R.string.adventure_reward_available:
+                status==QuestRewardStore.Status.ALREADY_CLAIMED?R.string.adventure_reward_claimed:
+                status==QuestRewardStore.Status.BALANCE_LIMIT?R.string.adventure_reward_limit:
+                R.string.adventure_reward_no_attempt;
+    }
+
+    private void renderReward(){
+        QuestRewardStore.Status status=rewards.status(friend,day);
+        findViewById(R.id.adventure_reward_panel).setVisibility(
+                status==QuestRewardStore.Status.NO_ATTEMPT?View.GONE:View.VISIBLE);
+        ((TextView)findViewById(R.id.adventure_reward_balance)).setText(
+                getString(R.string.adventure_reward_balance,balance()));
+        TextView state=findViewById(R.id.adventure_reward_status);
+        state.setText(rewardStatus(status));state.setTag(status);
+        Button claim=findViewById(R.id.adventure_reward_claim);
+        claim.setText(getString(R.string.adventure_reward_claim,QuestRewardStore.REWARD));
+        claim.setEnabled(status==QuestRewardStore.Status.AVAILABLE);
+        findViewById(R.id.adventure_reward_shop).setVisibility(
+                status==QuestRewardStore.Status.ALREADY_CLAIMED?View.VISIBLE:View.GONE);
+    }
+
     private View postcard(int owner,int index,int total,boolean reveal){
         View card=getLayoutInflater().inflate(R.layout.row_adventure_postcard,
                 (LinearLayout)findViewById(R.id.adventure_gallery),false);
@@ -338,9 +377,21 @@ public final class AdventureActivity extends FeatureActivity {
         dialogKind="route";dialogError="";showPendingDialog();
     }
 
+    private void confirmReward(){
+        if(!sameSession()){error(getString(R.string.adventure_error_session));return;}
+        if(!loaded||friend==0)return;
+        pendingFriend=friend;pendingDay=LocalDate.now().toString();dialogKind="reward";dialogError="";
+        showPendingDialog();
+    }
+
     private String confirmation(){
         return getString(R.string.adventure_confirm,name(pendingFriend),routeName(pendingDays),
                 pendingDays,KoreanUi.day(pendingDay))+(dialogError.isEmpty()?"":"\n\n"+dialogError);
+    }
+
+    private String rewardConfirmation(){
+        return getString(R.string.adventure_reward_confirm,name(pendingFriend),KoreanUi.day(pendingDay),
+                QuestRewardStore.REWARD,balance())+(dialogError.isEmpty()?"":"\n\n"+dialogError);
     }
 
     private void showPendingDialog(){
@@ -351,6 +402,10 @@ public final class AdventureActivity extends FeatureActivity {
                 builder.setTitle(R.string.adventure_confirm_title).setMessage(confirmation())
                         .setNegativeButton(R.string.journey_cancel,null)
                         .setPositiveButton(R.string.adventure_confirm_save,null);
+            }else if("reward".equals(dialogKind)){
+                builder.setTitle(R.string.adventure_reward_confirm_title).setMessage(rewardConfirmation())
+                        .setNegativeButton(R.string.journey_cancel,null)
+                        .setPositiveButton(R.string.adventure_reward_confirm_save,null);
             }else{
                 if(!sameSession())throw new IllegalArgumentException(getString(R.string.adventure_error_session));
                 int total=journeys.summary(pendingFriend,LocalDate.now().toString()).totalActiveDays;
@@ -372,6 +427,10 @@ public final class AdventureActivity extends FeatureActivity {
             if("route".equals(dialogKind)){
                 prompt.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
                 prompt.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->saveRoute());
+            }else if("reward".equals(dialogKind)){
+                rewardDialog=prompt;
+                rewardDialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
+                rewardDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->claimReward());
             }
         }catch(SQLiteException failure){dialogKind="";error(getString(R.string.adventure_error_read));}
         catch(IllegalArgumentException failure){dialogKind="";error(failure.getMessage());}
@@ -390,6 +449,29 @@ public final class AdventureActivity extends FeatureActivity {
 
     private void routeError(String message){
         dialogError=message;prompt.setMessage(confirmation());error(message);
+    }
+
+    private void claimReward(){
+        try{
+            if(!sameSession())throw new IllegalArgumentException(getString(R.string.adventure_error_session));
+            if(!pendingDay.equals(LocalDate.now().toString()))
+                throw new IllegalArgumentException(getString(R.string.adventure_error_day));
+            if(rewards.claim(pendingFriend,pendingDay)){
+                rewardDialog.dismiss();render();
+            }else{
+                renderReward();
+                rewardError(getString(rewardStatus(rewards.status(pendingFriend,pendingDay))));
+                rewardDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            }
+        }catch(IllegalArgumentException failure){rewardError(failure.getMessage());}
+        catch(SQLiteException failure){rewardError(getString(R.string.adventure_reward_error));}
+    }
+
+    private void rewardError(String message){
+        dialogError=message;
+        // The dialog remains retryable even if the wallet itself cannot currently be read.
+        ((TextView)rewardDialog.findViewById(android.R.id.message)).append("\n\n"+message);
+        error(message);
     }
 
     private void clearDialog(){
