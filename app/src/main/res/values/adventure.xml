@@ -1,10 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AdventureCopy" parent="BodyText">
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">@color/reference_ink</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:breakStrategy">simple</item>
+        <item name="android:lineSpacingExtra">4dp</item>
     </style>
-    <style name="AdventureSupport" parent="SecondaryText">
-        <item name="android:textColor">@color/muted</item>
+    <style name="AdventureSupport" parent="AdventureCopy">
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="AdventureLabel" parent="AdventureSupport">
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="AdventureDisclosure" parent="SecondaryButton">
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:drawableEnd">@drawable/ic_mission_disclosure</item>
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+    <style name="AdventureDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">@color/reference_border</item>
     </style>
     <style name="AdventureToolbarTitle" parent="AdventureSection">
         <item name="android:layout_width">0dp</item>
@@ -13,31 +36,43 @@
         <item name="android:layout_marginTop">0dp</item>
         <item name="android:layout_marginBottom">0dp</item>
     </style>
-    <style name="AdventureSection" parent="SectionTitle">
-        <item name="android:textColor">@color/ink</item>
+    <style name="AdventureTitle" parent="PageTitle">
+        <item name="android:textColor">@color/reference_ink</item>
+    </style>
+    <style name="AdventureSection" parent="AdventureCopy">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="AdventureChallengeName" parent="AdventureSection">
+        <item name="android:textSize">22sp</item>
     </style>
     <style name="AdventureChoice" parent="android:style/Widget.Material.CompoundButton.RadioButton">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">56dp</item>
-        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColor">@color/reference_ink</item>
         <item name="android:textSize">17sp</item>
-        <item name="android:buttonTint">@color/primary</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:buttonTint">@color/reference_purple_ink</item>
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">8dp</item>
     </style>
     <string name="adventure_title">친구와 작은 모험</string>
     <string name="adventure_empty">함께할 친구가 아직 없어요.\n친구를 만들고 모험을 시작해요.</string>
     <string name="adventure_add_friend">함께할 친구 만들기</string>
-    <string name="adventure_no_route">아래에서 첫 모험길을 골라보세요.</string>
+    <string name="adventure_no_route">아직 시작한 도전이 없어요.</string>
+    <string name="adventure_progress_heading">도전 진행</string>
     <string name="adventure_route_progress">%1$s · %2$d / %3$d일 시도\n시작: %4$s</string>
     <string name="adventure_route_complete">%1$s · %2$d / %3$d일 시도 · 도착!\n시작: %4$s</string>
-    <string name="adventure_route_open">모험길과 지점 보기</string>
-    <string name="adventure_route_close">모험길과 지점 접기</string>
-    <string name="adventure_suggestions_open">작은 행동 추천 보기</string>
-    <string name="adventure_suggestions_close">작은 행동 추천 접기</string>
-    <string name="adventure_gallery_open">함께 모은 엽서 보기</string>
-    <string name="adventure_gallery_close">함께 모은 엽서 접기</string>
+    <string name="adventure_route_numbers">%1$d일 중 %2$d일 시도</string>
+    <string name="adventure_route_arrived">%1$s 도착!</string>
+    <string name="adventure_progress_count">%1$d/%2$d</string>
+    <string name="adventure_route_open">도전 기간과 단계 보기</string>
+    <string name="adventure_route_close">도전 상세 닫기</string>
+    <string name="adventure_suggestions_open">미션 추천 보기</string>
+    <string name="adventure_suggestions_close">미션 추천 닫기</string>
+    <string name="adventure_gallery_open">모은 엽서 보기</string>
+    <string name="adventure_gallery_close">엽서 목록 닫기</string>
     <string name="adventure_stage">%1$d일 지점 · %2$s</string>
     <string name="adventure_stage_reached">도착했어요</string>
     <string name="adventure_stage_remaining">앞으로 %1$d일 시도</string>

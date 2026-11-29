@@ -52,6 +52,7 @@ public final class AdventureActivity extends FeatureActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().setBackgroundDrawableResource(R.color.canvas);
         openedDatabase=state==null?AccountSession.databaseName(this):state.getString("opened_database");
         openedGeneration=state==null?AccountSession.generation():state.getLong("opened_generation");
         openedEntered=state==null?AccountSession.isEntered(this):state.getBoolean("opened_entered");
@@ -118,6 +119,7 @@ public final class AdventureActivity extends FeatureActivity {
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
         if(focused){
+            ReferenceActions.systemBars(this);
             if(findViewById(R.id.adventure_primary)!=null&&!day.equals(LocalDate.now().toString()))render();
         }
     }
@@ -160,9 +162,8 @@ public final class AdventureActivity extends FeatureActivity {
             Spinner picker=findViewById(R.id.adventure_friend);
             picker.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names));
             picker.setEnabled(friend!=0);
-            picker.setVisibility(friend==0?View.GONE:View.VISIBLE);
-            findViewById(R.id.adventure_friend_label).setVisibility(friend==0?View.GONE:View.VISIBLE);
             if(friend!=0)picker.setSelection(friends.indexOf(friend));
+            findViewById(R.id.adventure_friend_picker).setVisibility(friend==0?View.GONE:View.VISIBLE);
             findViewById(R.id.adventure_content).setVisibility(friend==0?View.GONE:View.VISIBLE);
             findViewById(R.id.adventure_empty).setVisibility(friend==0?View.VISIBLE:View.GONE);
             Button primary=findViewById(R.id.adventure_primary);
@@ -230,14 +231,19 @@ public final class AdventureActivity extends FeatureActivity {
     private void renderRoute(AdventureStore.Choice choice){
         int target=choice==null?selectedDays:choice.days;
         int progress=choice==null?0:adventures.activeDays(friend,day);
-        TextView route=findViewById(R.id.adventure_route);
-        route.setText(choice==null?getString(R.string.adventure_no_route):
-                getString(progress>=target?R.string.adventure_route_complete:R.string.adventure_route_progress,
-                        routeName(target),progress,target,formatDay(choice.startedDay)));
+        TextView title=findViewById(R.id.adventure_route_name);
+        title.setVisibility(choice==null?View.GONE:View.VISIBLE);
+        if(choice!=null)title.setText(progress>=target?
+                getString(R.string.adventure_route_arrived,routeName(target)):routeName(target));
+        ((TextView)findViewById(R.id.adventure_route)).setText(choice==null?
+                getString(R.string.adventure_no_route):getString(R.string.adventure_route_numbers,target,progress));
+        findViewById(R.id.adventure_ring).setVisibility(choice==null?View.GONE:View.VISIBLE);
+        ((TextView)findViewById(R.id.adventure_progress_count)).setText(
+                getString(R.string.adventure_progress_count,progress,target));
         ProgressBar bar=findViewById(R.id.adventure_progress);
         bar.setMax(target);bar.setProgress(Math.min(progress,target));
         bar.setContentDescription(getString(R.string.adventure_route_progress,routeName(target),
-                progress,target,choice==null?formatDay(day):formatDay(choice.startedDay)));
+                progress,target,KoreanUi.day(choice==null?day:choice.startedDay)));
         LinearLayout stages=findViewById(R.id.adventure_stages);stages.removeAllViews();
         for(int checkpoint:new int[]{1,(target+1)/2,target}){
             TextView stage=(TextView)getLayoutInflater().inflate(R.layout.row_adventure_stage,stages,false);
