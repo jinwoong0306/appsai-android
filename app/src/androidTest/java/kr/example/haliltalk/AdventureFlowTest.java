@@ -216,7 +216,8 @@ public final class AdventureFlowTest extends GuestActivityTestCase {
             click(R.id.adventure_primary);
             journey=(JourneyActivity)getInstrumentation().waitForMonitorWithTimeout(monitor,5000);
             assertNotNull(journey);getInstrumentation().waitForIdleSync();
-            assertNull(journey.editor);
+            assertNotNull(journey.editor);
+            assertNotNull(journey.editor.findViewById(R.id.journey_outcome));
             assertEquals("My edited draft",journeys.entry(friend,day).action);
         }finally{getInstrumentation().removeMonitor(monitor);}
     }
@@ -544,5 +545,72 @@ public final class AdventureFlowTest extends GuestActivityTestCase {
         assertFalse(activity.findViewById(R.id.adventure_reward_claim).isEnabled());
         assertEquals(originalBalance+QuestRewardStore.REWARD,balance());
         capture("reward-other-friend-already-claimed");
+    }
+
+    private void openJourney() throws Throwable {
+        Instrumentation.ActivityMonitor monitor=getInstrumentation().addMonitor(JourneyActivity.class.getName(),null,false);
+        try{
+            click(R.id.adventure_primary);
+            journey=(JourneyActivity)getInstrumentation().waitForMonitorWithTimeout(monitor,5000);
+            assertNotNull("Explicit primary opens Journey",journey);
+            getInstrumentation().waitForIdleSync();
+        }finally{getInstrumentation().removeMonitor(monitor);}
+    }
+
+    public void testExistingTodayPlanIsNeverOverwrittenBySuggestion() throws Throwable {
+        journeys.savePlan(friend,day,"사용자가 정한 원래 행동","","",1);
+        adventures.choose(friend,14,day);launch();click(R.id.adventure_suggestion_three);openJourney();
+        assertEquals("사용자가 정한 원래 행동",journeys.entry(friend,day).action);
+        assertNotNull("An existing plan opens the review editor, not a suggestion draft",journey.editor);
+        assertTrue(journey.editor.isShowing());
+        assertNotNull(journey.editor.findViewById(R.id.journey_outcome));
+        assertNull(journey.editor.findViewById(R.id.journey_action_input));
+        EnhancementCapture.capture(getInstrumentation(),journey.editor.getWindow(),
+                "adventure-existing-journey-record","engagement-v2-qa");
+    }
+
+    public void testSelectedSuggestionOpensOnlyAnEditableUnsavedDraft() throws Throwable {
+        adventures.choose(friend,7,day);launch();
+        show(R.id.adventure_suggestion_theme);capture("suggestions-routine");
+        click(R.id.adventure_suggestion_two);
+        recreate();openJourney();
+        assertEquals(friend,journey.getIntent().getIntExtra("friend_id",0));
+        String expected=journey.getResources().getStringArray(R.array.adventure_actions_routine)[1];
+        assertEquals(expected,journey.getIntent().getStringExtra("adventure_action"));
+        assertNotNull(journey.editor);assertTrue(journey.editor.isShowing());
+        assertEquals(expected,((EditText)journey.editor.findViewById(R.id.journey_action_input)).getText().toString());
+        assertNull(journeys.entry(friend,day));
+        EnhancementCapture.capture(getInstrumentation(),journey.editor.getWindow(),
+                "adventure-journey-editable-draft","engagement-v2-qa");
+        Instrumentation.ActivityMonitor monitor=getInstrumentation().addMonitor(JourneyActivity.class.getName(),null,false);
+        try{
+            runTestOnUiThread(()->journey.recreate());
+            journey=(JourneyActivity)getInstrumentation().waitForMonitorWithTimeout(monitor,5000);
+            assertNotNull(journey);getInstrumentation().waitForIdleSync();
+        }finally{getInstrumentation().removeMonitor(monitor);}
+        assertEquals(expected,((EditText)journey.editor.findViewById(R.id.journey_action_input)).getText().toString());
+        assertNull(journeys.entry(friend,day));
+    }
+
+    public void testSavedPlanWithoutReviewRequestDoesNotOpenEditor() throws Throwable {
+        journeys.savePlan(friend,day,"Original plan","","",1);
+        journey=(JourneyActivity)getInstrumentation().startActivitySync(new Intent(
+                getInstrumentation().getTargetContext(),JourneyActivity.class)
+                .putExtra("friend_id",friend).putExtra("adventure_action","Unused suggestion")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        getInstrumentation().waitForIdleSync();
+        assertNull(journey.editor);
+        assertEquals("Original plan",journeys.entry(friend,day).action);
+        assertEquals("planned",journeys.entry(friend,day).outcome);
+    }
+
+    public void testReviewedTodayDoesNotOpenAnotherReviewFromMission() throws Throwable {
+        journeys.savePlan(friend,day,"Original plan","","",1);
+        journeys.review(friend,day,"done","Original reflection",2);
+        launch();openJourney();
+        assertNull(journey.editor);
+        assertEquals("Original plan",journeys.entry(friend,day).action);
+        assertEquals("done",journeys.entry(friend,day).outcome);
+        assertEquals("Original reflection",journeys.entry(friend,day).note);
     }
 }

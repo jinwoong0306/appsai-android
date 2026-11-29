@@ -367,7 +367,7 @@ public final class AdventureActivity extends FeatureActivity {
         if(!loaded){render();return;}
         if(friend==0){openMain(true);return;}
         startActivity(new Intent(this,JourneyActivity.class).putExtra("friend_id",friend)
-                .putExtra("adventure_action",actions[suggestionIndex]));
+                .putExtra("adventure_action",actions[suggestionIndex]).putExtra("review_plan",true));
     }
 
     private void confirmRoute(){

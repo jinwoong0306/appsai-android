@@ -84,11 +84,15 @@ public final class JourneyActivity extends FeatureActivity {
         if(state!=null&&!state.getString("editor","").isEmpty()) {
             if(state.getString("editor").equals("plan"))editPlan(state);else editReview(state);
         }
-        // A suggestion is consumed once, for the requested friend and only an empty day.
-        if(state==null&&requested==friend&&friend!=0&&getIntent().hasExtra("adventure_action")
-                &&store.entry(friend,day)==null){
-            adventureAction=getIntent().getStringExtra("adventure_action");
-            editPlan(null);adventureAction="";
+        // A suggestion is consumed once for the requested friend; saved plans require an explicit review request.
+        if(state==null&&requested==friend&&friend!=0&&getIntent().hasExtra("adventure_action")){
+            JourneyStore.Entry today=store.entry(friend,day);
+            if(today==null){
+                adventureAction=getIntent().getStringExtra("adventure_action");
+                editPlan(null);adventureAction="";
+            }else if("planned".equals(today.outcome)&&getIntent().getBooleanExtra("review_plan",false)){
+                editReview(null);
+            }
         }
     }
 
