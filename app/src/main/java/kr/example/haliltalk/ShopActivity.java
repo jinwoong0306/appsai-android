@@ -97,7 +97,8 @@ public final class ShopActivity extends FeatureActivity {
                     base=CharacterCatalog.CHARACTER_IDS[index];dialog.dismiss();refresh();
                 }).setNegativeButton(android.R.string.cancel,null).show());
         findViewById(R.id.shop_buy).setOnClickListener(v->{
-            if(selected!=null&&store.owns(selected))tryOn();else confirmPurchase();
+            if(selected!=null&&visibleItems.contains(selected)&&store.owns(selected))tryOn();
+            else confirmPurchase();
         });
         bindFilter(R.id.shop_theme,R.array.shop_themes,theme,true);
         bindFilter(R.id.shop_filter,R.array.shop_filters,ownership,false);
@@ -124,6 +125,7 @@ public final class ShopActivity extends FeatureActivity {
             if(index>=0&&index<visibleItems.size()){selected=visibleItems.get(index);refresh();}
         });
         renderCategories();refresh();
+        if(state!=null&&state.getBoolean("purchase_open"))confirmPurchase();
         if(state!=null&&state.getBoolean("history_open"))showHistory();
     }
 
@@ -186,8 +188,10 @@ public final class ShopActivity extends FeatureActivity {
         renderCollection();
         adapter.notifyDataSetChanged();
         TextView actionItem=findViewById(R.id.shop_action_item);
-        actionItem.setText(selected==null?"":getString(R.string.shop_action_item,CharacterCatalog.itemName(selected),
-                store.owns(selected)?getString(R.string.shop_owned):getString(R.string.shop_price,store.price(selected))));
+        String status=selected==null?"":store.owns(selected)?getString(R.string.shop_owned):
+                balance<store.price(selected)?getString(R.string.shop_shortfall,store.price(selected),store.price(selected)-balance):
+                getString(R.string.shop_price,store.price(selected));
+        actionItem.setText(selected==null?"":getString(R.string.shop_action_item,CharacterCatalog.itemName(selected),status));
         actionItem.setTag(selected);
         actionItem.setVisibility(selected==null?View.GONE:View.VISIBLE);
         Button buy=findViewById(R.id.shop_buy);
@@ -301,7 +305,6 @@ public final class ShopActivity extends FeatureActivity {
         historyDialog.show();
     }
 
-
     String historySource(CoinLedger.Entry entry){
         switch(entry.source){
             case "purchase":return getString(R.string.shop_history_purchase,CharacterCatalog.itemName(entry.itemId));
@@ -392,29 +395,50 @@ public final class ShopActivity extends FeatureActivity {
         final String item=selected;
         if(item==null||!visibleItems.contains(item)||!currentAccount()||store.owns(item)||store.balance()<store.price(item))return;
         if(purchaseDialog!=null&&purchaseDialog.isShowing())return;
-        final DemoShopStore confirmedStore=store;
         final SQLiteDatabase confirmedDatabase=db;
+        final DemoShopStore confirmedStore=store;
+        final int[] confirmedBalance={store.balance()};
         purchaseDialog=new AlertDialog.Builder(this).setTitle(R.string.shop_confirm_title)
-                .setMessage(getString(R.string.shop_confirm,CharacterCatalog.itemName(item),
-                        store.price(item),store.balance(),store.balance()-store.price(item)))
+                .setMessage(confirmation(item,confirmedBalance[0]))
                 .setNegativeButton(android.R.string.cancel,null)
-                .setPositiveButton(R.string.shop_confirm_buy,(dialog,which)->{
-                    if(!currentAccount()||confirmedDatabase!=db||confirmedStore!=store){
-                        ((TextView)findViewById(R.id.shop_message)).setText(R.string.shop_account_changed);return;
-                    }
-                    if(!item.equals(selected)||!visibleItems.contains(item))return;
-                    try{
-                    DemoShopStore.PurchaseResult result=confirmedStore.purchase(item);
-                    int message=result==DemoShopStore.PurchaseResult.PURCHASED?R.string.shop_purchased:
-                            result==DemoShopStore.PurchaseResult.ALREADY_OWNED?R.string.shop_owned:
-                            result==DemoShopStore.PurchaseResult.INSUFFICIENT_FUNDS?R.string.shop_insufficient:R.string.shop_invalid;
-                    ((TextView)findViewById(R.id.shop_message)).setText(message);refresh();
-                    }catch(SQLiteException failure){
-                        ((TextView)findViewById(R.id.shop_message)).setText(R.string.shop_purchase_failed);
-                    }
-                }).show();
+                .setPositiveButton(R.string.shop_confirm_buy,null).create();
+        purchaseDialog.show();
+        purchaseDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(!currentAccount()||db!=confirmedDatabase||store!=confirmedStore){
+                purchaseDialog.setMessage(getString(R.string.shop_account_changed));return;
+            }
+            if(!item.equals(selected)||!visibleItems.contains(item)){purchaseDialog.dismiss();refresh();return;}
+            try{
+                int balance=store.balance();
+                if(!store.owns(item)&&balance<store.price(item)){
+                    ((TextView)findViewById(R.id.shop_message)).setText(R.string.shop_insufficient);
+                    purchaseDialog.dismiss();refresh();return;
+                }
+                if(!store.owns(item)&&balance!=confirmedBalance[0]){
+                    confirmedBalance[0]=balance;
+                    purchaseDialog.setMessage(getString(R.string.shop_balance_changed)+"\n\n"+confirmation(item,balance));return;
+                }
+                DemoShopStore.PurchaseResult result=store.purchase(item);
+                int message=result==DemoShopStore.PurchaseResult.PURCHASED?R.string.shop_purchased:
+                        result==DemoShopStore.PurchaseResult.ALREADY_OWNED?R.string.shop_owned:
+                        result==DemoShopStore.PurchaseResult.INSUFFICIENT_FUNDS?R.string.shop_insufficient:R.string.shop_invalid;
+                ((TextView)findViewById(R.id.shop_message)).setText(message);
+                if((result==DemoShopStore.PurchaseResult.PURCHASED||result==DemoShopStore.PurchaseResult.ALREADY_OWNED)
+                        &&(ownership==2||ownership==3)){
+                    // Keep the purchased item available for the immediate wardrobe draft action.
+                    ownership=0;((Spinner)header.findViewById(R.id.shop_filter)).setSelection(0);
+                }
+                purchaseDialog.dismiss();refresh();
+            }catch(SQLiteException error){
+                purchaseDialog.setMessage(getString(R.string.shop_purchase_failed)+"\n\n"+confirmation(item,confirmedBalance[0]));
+                ((TextView)findViewById(R.id.shop_message)).setText(R.string.shop_purchase_failed);
+            }
+        });
     }
 
+    String confirmation(String item,int balance){
+        return getString(R.string.shop_confirm,CharacterCatalog.itemName(item),store.price(item),balance,balance-store.price(item));
+    }
 
     boolean currentAccount(){
         return db.isOpen()&&AccountSession.isEntered(this)&&openedGeneration==AccountSession.generation()
@@ -448,6 +472,7 @@ public final class ShopActivity extends FeatureActivity {
         state.putBoolean("wishlist_open",collectionWishlistOpen);
         state.putBoolean("filters_open",filtersOpen);
         state.putBoolean("history_open",historyDialog!=null&&historyDialog.isShowing());
+        state.putBoolean("purchase_open",purchaseDialog!=null&&purchaseDialog.isShowing());
         super.onSaveInstanceState(state);
     }
     @Override protected void onDestroy(){

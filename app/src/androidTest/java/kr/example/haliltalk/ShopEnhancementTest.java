@@ -122,7 +122,9 @@ public final class ShopEnhancementTest extends ShopFixtureTest {
         getInstrumentation().waitForIdleSync();
         runTestOnUiThread(()->{
             assertEquals(410,wallet.balance());assertTrue(wallet.owns("crown"));
-            assertFalse(activity.visibleItems.contains("crown"));
+            assertTrue(activity.visibleItems.contains("crown"));
+            assertEquals("crown",activity.selected);
+            assertEquals(0,activity.ownership);
             assertEquals(1L,DatabaseUtils.queryNumEntries(fixture,"purchases"));
         });
     }

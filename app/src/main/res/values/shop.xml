@@ -11,10 +11,10 @@
     <string name="shop_preview_character">%1$s · 바꾸기</string>
     <string name="shop_insufficient">코인이 부족해요</string>
     <string name="shop_invalid">구매할 수 없는 아이템이에요.</string>
-    <string name="shop_confirm_title">데모 아이템 구매</string>
-    <string name="shop_confirm">%1$s · %2$d 데모 코인\n잔액 %3$d → 구매 후 %4$d 코인\n구매 후 꾸미기에서 직접 저장해야 착용이 반영돼요.</string>
+    <string name="shop_confirm_title">소품을 구매할까요?</string>
+    <string name="shop_confirm">%1$s · %2$d 코인\n잔액 %3$d → 구매 후 %4$d 코인\n구매 후 입어볼 수 있어요. 꾸미기에서 직접 저장해야 착용이 반영돼요.</string>
     <string name="shop_confirm_buy">구매하기</string>
-    <string name="shop_purchased">구매했어요. 꾸미기에서 장착해 보세요.</string>
+    <string name="shop_purchased">구매했어요. 아래 입어보기로 확인해 보세요.</string>
     <string name="shop_locked">%1$s\n상점 · %2$d 코인</string>
     <string name="shop_open">상점 열기</string>
     <string name="shop_ownership_needed">보유한 아이템만 저장할 수 있어요.</string>
@@ -26,6 +26,7 @@
     <string name="shop_empty">조건에 맞는 소품이 없어요. 테마·부위·소장 조건을 바꿔 보세요.</string>
     <string name="shop_select_item">소품을 선택해 주세요</string>
     <string name="shop_action_item">%1$s · %2$s</string>
+    <string name="shop_shortfall">%1$d 코인 · %2$d 부족</string>
     <string name="shop_history_title">코인 내역</string>
     <string name="shop_history_failed">코인 내역을 불러오지 못했어요. 다시 눌러 주세요.</string>
     <string name="shop_history_opening">이전 잔액</string>
@@ -35,8 +36,9 @@
     <string name="shop_history_purchase">%1$s 구매</string>
     <string name="shop_history_quest">%1$s 오늘 퀘스트 보상</string>
     <string name="shop_history_change">%1$+d 코인 · 잔액 %2$d</string>
-    <string name="shop_purchase_failed">구매를 저장하지 못했어요. 코인은 차감되지 않았어요. 다시 눌러 주세요.</string>
+    <string name="shop_purchase_failed">구매를 저장하지 못했어요. 코인은 차감되지 않았어요. 다시 구매하기를 눌러 주세요.</string>
     <string name="shop_account_changed">계정이나 저장소가 바뀌었어요. 상점을 다시 열어 주세요.</string>
+    <string name="shop_balance_changed">잔액이 바뀌었어요. 아래 금액을 확인한 뒤 다시 구매해 주세요.</string>
     <string-array name="shop_themes"><item>모든 테마</item><item>독서와 휴식</item><item>가벼운 외출</item><item>함께 축하</item><item>새로운 탐험</item></string-array>
     <string-array name="shop_theme_descriptions">
         <item>30가지 소품을 모아 나만의 친구 모습을 만들어 보세요.</item>
