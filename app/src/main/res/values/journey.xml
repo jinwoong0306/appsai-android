@@ -48,6 +48,11 @@
     <string name="journey_next_recorded">%1$s과 오늘의 기록을 확인해요 · %2$s</string>
     <string name="journey_continue">오늘 행동 이어가기</string>
     <string name="journey_view_record">오늘 기록 보기</string>
+    <string name="journey_suggest">작은 행동 예시 고르기</string>
+    <string-array name="journey_examples">
+        <item>책 한 쪽 읽기</item><item>스트레칭 한 번 하기</item>
+        <item>물 한 잔 마시기</item><item>책상 위 물건 하나 정리하기</item>
+    </string-array>
     <string name="journey_day_none">—</string>
     <string name="journey_day_unrecorded">기록 없음</string>
 </resources>

@@ -6,4 +6,5 @@
     <style name="AdventureSupport" parent="SecondaryText">
         <item name="android:textColor">@color/muted</item>
     </style>
+    <string name="adventure_error_session">계정 상태가 바뀌었어요. 저장하지 않았어요. 창을 닫고 현재 계정에서 다시 열어 주세요.</string>
 </resources>

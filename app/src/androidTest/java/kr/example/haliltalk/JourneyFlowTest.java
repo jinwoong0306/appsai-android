@@ -218,7 +218,7 @@ public final class JourneyFlowTest extends GuestActivityTestCase {
         }
     }
 
-    public void testWeekRowsUseRecordedOutcomes() throws Throwable {
+    public void testExamplesAreDraftsAndWeekRowsUseRecordedOutcomes() throws Throwable {
         String yesterday=LocalDate.parse(day).minusDays(1).toString();
         store.savePlan(friend,yesterday,"Previous plan","","",1);
         store.review(friend,yesterday,"rest","",2);
@@ -227,6 +227,19 @@ public final class JourneyFlowTest extends GuestActivityTestCase {
         assertEquals(7,days.getChildCount());
         assertEquals("rest",days.findViewWithTag(yesterday).findViewById(R.id.journey_day_state).getTag());
         assertEquals("none",days.findViewWithTag(day).findViewById(R.id.journey_day_state).getTag());
+        click(R.id.journey_plan);
+        runTestOnUiThread(()->activity.editor.findViewById(R.id.journey_suggest).performClick());
+        runTestOnUiThread(()->activity.suggestions.getListView().performItemClick(
+                activity.suggestions.getListView().getChildAt(0),0,0));
+        assertNull(store.entry(friend,day));
+        String expected=activity.getResources().getStringArray(R.array.journey_examples)[0];
+        assertEquals(expected,((EditText)activity.editor.findViewById(R.id.journey_action_input))
+                .getText().toString());
+        recreate();save();
+        assertEquals(expected,store.entry(friend,day).action);
+        assertEquals("planned",store.entry(friend,day).outcome);
+        days=activity.findViewById(R.id.journey_days);
+        assertEquals("planned",days.findViewWithTag(day).findViewById(R.id.journey_day_state).getTag());
     }
 
     public void testHomeContinuesTheFriendWithTodaysUnreviewedPlan() throws Throwable {
@@ -268,5 +281,21 @@ public final class JourneyFlowTest extends GuestActivityTestCase {
             else edit.remove("welcome_done");
             assertTrue(edit.commit());
         }
+    }
+
+    public void testStaleSessionKeepsUncommittedPlan() throws Throwable {
+        launch();click(R.id.journey_plan);
+        java.lang.reflect.Field generation=JourneyActivity.class.getDeclaredField("openedGeneration");
+        generation.setAccessible(true);
+        runTestOnUiThread(()->{
+            ((EditText)activity.editor.findViewById(R.id.journey_action_input)).setText("Uncommitted");
+            try{generation.setLong(activity,kr.example.haliltalk.auth.AccountSession.generation()-1);}
+            catch(IllegalAccessException failure){throw new AssertionError(failure);}
+        });
+        save();
+        assertTrue(activity.editor.isShowing());
+        assertNull(store.entry(friend,day));
+        assertEquals("Uncommitted",((EditText)activity.editor.findViewById(R.id.journey_action_input))
+                .getText().toString());
     }
 }
