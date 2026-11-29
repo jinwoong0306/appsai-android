@@ -19,11 +19,11 @@ final class GuideCatalog {
             case "home":return new String[]{"action","friend","unread","coins"};
             case "journey":return new String[]{"action","review","adventure"};
             case "adventure":return new String[]{"adventure","review","coins"};
-            case "shop":return new String[]{"purchase","coins","history"};
+            case "shop":return new String[]{"purchase","favorites"};
             case "wardrobe":return new String[]{"background","purchase"};
             case "goals":return new String[]{"goals","action","files"};
             case "chat":return new String[]{"chat","unread","goals"};
-            case "settings":return new String[]{"files","friend","history"};
+            case "settings":return new String[]{"files","friend"};
             default:throw new IllegalArgumentException("Unknown help topic: "+topic);
         }
     }
@@ -64,8 +64,8 @@ final class GuideCatalog {
                     R.string.help_background_details,R.drawable.guide_background_1,R.drawable.guide_background_2,R.drawable.guide_background_3);
             case "goals":return new Tutorial(id,R.string.help_goals_question,R.array.help_goals_steps,
                     R.string.help_goals_details,R.drawable.guide_goals_1,R.drawable.guide_goals_2,R.drawable.guide_goals_3);
-            case "history":return new Tutorial(id,R.string.help_history_question,R.array.help_history_steps,
-                    R.string.help_history_details,R.drawable.guide_history_1,R.drawable.guide_history_2);
+            case "favorites":return new Tutorial(id,R.string.help_favorites_question,R.array.help_favorites_steps,
+                    R.string.help_favorites_details,R.drawable.guide_favorites_1,R.drawable.guide_favorites_2);
             case "files":return new Tutorial(id,R.string.help_files_question,R.array.help_files_steps,
                     R.string.help_files_details,R.drawable.guide_files_1,R.drawable.guide_files_2,R.drawable.guide_files_3);
             default:throw new IllegalArgumentException("Unknown help tutorial: "+id);

@@ -80,6 +80,8 @@ public final class ShopCollectionStoreTest extends InstrumentationTestCase {
                 File file=new File(directory,(String)filename.invoke(null,uids[i]));
                 try(SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(file,null)){
                     assertEquals(targets[i],new ShopCollectionStore(db).target());
+                    assertEquals(java.util.Collections.singleton(targets[i]),new ShopCollectionStore(db).favorites());
+                    assertFalse(new ShopCollectionStore(db).favorites().contains(targets[(i+1)%targets.length]));
                     assertEquals(0L,DatabaseUtils.queryNumEntries(db,"purchases"));
                 }
             }

@@ -1,6 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
+    android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp"
+    android:background="@color/canvas">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:minHeight="56dp" android:orientation="horizontal" android:gravity="center_vertical">
         <ImageButton android:id="@+id/wardrobe_back" style="@style/IconButton"
@@ -29,37 +30,19 @@
         android:text="@string/wardrobe_reference_empty" android:visibility="gone"/>
     <RelativeLayout android:id="@+id/wardrobe_content" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1">
-        <LinearLayout android:id="@+id/wardrobe_preview_row"
+        <FrameLayout android:id="@+id/wardrobe_scene"
             android:layout_width="match_parent" android:layout_height="@dimen/wardrobe_stage_height"
-            android:baselineAligned="false"
-            android:orientation="horizontal" android:layout_marginBottom="8dp">
-            <FrameLayout android:id="@+id/wardrobe_scene" android:layout_width="0dp"
-                android:layout_weight="3" android:layout_height="match_parent"
-                android:background="@drawable/bg_reference_preview">
+            android:layout_marginBottom="8dp" android:importantForAccessibility="yes"
+            android:background="@drawable/bg_reference_preview">
                 <ImageView android:id="@+id/wardrobe_scene_art" android:layout_width="match_parent"
                     android:layout_height="match_parent" android:scaleType="centerCrop"
                     android:importantForAccessibility="no"/>
                 <kr.example.haliltalk.character.CharacterView android:id="@+id/wardrobe_preview"
                     android:layout_width="match_parent" android:layout_height="match_parent"
                     android:padding="8dp" android:importantForAccessibility="no"/>
-            </FrameLayout>
-            <ScrollView android:layout_width="0dp" android:layout_weight="2"
-                android:layout_height="match_parent" android:layout_marginStart="8dp"
-                android:background="@drawable/bg_reference_card" android:fillViewport="true">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical" android:padding="8dp">
-                    <TextView style="@style/WardrobeReferenceText"
-                        android:textStyle="bold" android:gravity="center" android:padding="4dp"
-                        android:background="@drawable/bg_reference_chip"
-                        android:textColor="@color/reference_purple_ink"
-                        android:text="@string/wardrobe_reference_equipped"/>
-                    <TextView android:id="@+id/wardrobe_equipped" style="@style/WardrobeReferenceText"
-                        android:layout_marginTop="8dp"/>
-                </LinearLayout>
-            </ScrollView>
-        </LinearLayout>
+        </FrameLayout>
         <ScrollView android:id="@+id/wardrobe_scroll" android:layout_width="match_parent"
-            android:layout_height="match_parent" android:layout_below="@id/wardrobe_preview_row"
+            android:layout_height="match_parent" android:layout_below="@id/wardrobe_scene"
             android:fillViewport="true"
             android:clipToPadding="false">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -70,9 +53,6 @@
                         android:layout_height="wrap_content" android:orientation="horizontal"/>
                 </HorizontalScrollView>
                 <TextView android:id="@+id/wardrobe_inventory_title" style="@style/WardrobeReferenceSection"/>
-                <TextView android:id="@+id/wardrobe_owned" style="@style/WardrobeReferenceText"
-                    android:textColor="@color/reference_muted"
-                    android:layout_marginBottom="8dp"/>
                 <HorizontalScrollView android:id="@+id/wardrobe_inventory_scroll"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:scrollbars="horizontal" android:fillViewport="false">
@@ -81,9 +61,6 @@
                         android:orientation="horizontal"/>
                 </HorizontalScrollView>
                 <TextView style="@style/WardrobeReferenceSection" android:text="@string/wardrobe_reference_backgrounds"/>
-                <TextView style="@style/WardrobeReferenceText"
-                    android:textColor="@color/reference_muted" android:text="@string/wardrobe_reference_starters"
-                    android:layout_marginBottom="8dp"/>
                 <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:scrollbars="horizontal" android:fillViewport="false">
                     <kr.example.haliltalk.AccessoryGrid android:id="@+id/wardrobe_backgrounds"

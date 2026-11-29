@@ -155,8 +155,13 @@ public final class CustomizationActivity extends FeatureActivity {
                 appearance[0],appearance[1],appearance[2],appearance[3],appearance[4],appearance[5]);
         ((ImageView)findViewById(R.id.wardrobe_scene_art)).setImageResource(
                 "none".equals(scene)?0:SceneBackgrounds.drawable(scene));
-        findViewById(R.id.wardrobe_scene).setContentDescription(
-                getString(R.string.wardrobe_reference_scene_selected,getString(SceneBackgrounds.label(scene))));
+        ArrayList<String> worn=new ArrayList<>();
+        worn.add(CharacterCatalog.nameFor(appearance[0]));
+        for(int i=1;i<appearance.length;i++)if(!"none".equals(appearance[i]))
+            worn.add(CharacterCatalog.itemName(appearance[i]));
+        if(!"none".equals(scene))worn.add(getString(SceneBackgrounds.label(scene)));
+        findViewById(R.id.wardrobe_scene).setContentDescription(getString(
+                R.string.wardrobe_preview_description,android.text.TextUtils.join(", ",worn)));
         LinearLayout bases=findViewById(R.id.wardrobe_characters);
         for(int i=0;i<CharacterCatalog.CHARACTER_IDS.length;i++){
             String id=CharacterCatalog.CHARACTER_IDS[i];
@@ -186,17 +191,8 @@ public final class CustomizationActivity extends FeatureActivity {
                     ((android.widget.HorizontalScrollView)findViewById(R.id.wardrobe_inventory_scroll)).scrollTo(0,0));
         }
         for(int i=0;i<ids[slot].length;i++)addChoice(items,ids[slot][i],labels[slot][i],slot+1);
-        int owned=0;
-        for(String id:ids[slot])if(!"none".equals(id)&&store.owns(id))owned++;
         ((TextView)findViewById(R.id.wardrobe_inventory_title)).setText(
                 getString(R.string.wardrobe_reference_inventory,names[slot]));
-        ((TextView)findViewById(R.id.wardrobe_owned)).setText(getString(R.string.wardrobe_reference_owned,owned));
-        StringBuilder equipped=new StringBuilder(CharacterCatalog.nameFor(appearance[0]));
-        for(int i=0;i<names.length;i++)equipped.append("\n").append(
-                getString(R.string.wardrobe_reference_slot_item,names[i],CharacterCatalog.itemName(appearance[i+1])));
-        equipped.append("\n").append(getString(R.string.wardrobe_reference_slot_item,
-                getString(R.string.wardrobe_reference_background),getString(SceneBackgrounds.label(scene))));
-        ((TextView)findViewById(R.id.wardrobe_equipped)).setText(equipped);
         renderScenes();
         findViewById(R.id.wardrobe_save).setEnabled(hasChanges());
         findViewById(R.id.wardrobe_cancel).setEnabled(hasChanges());

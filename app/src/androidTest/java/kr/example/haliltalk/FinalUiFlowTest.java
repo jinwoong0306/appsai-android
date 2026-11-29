@@ -10,6 +10,8 @@ import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import kr.example.haliltalk.data.FriendsDatabase;
 
 /** [U6 | 검증] Same actual screens at compact, landscape and wide window sizes. */
@@ -55,8 +57,12 @@ public final class FinalUiFlowTest extends GuestActivityTestCase {
     }
 
     private void visible(int id) {
-        View view=activity.findViewById(id);
+        visible(activity.findViewById(id));
+    }
+
+    private void visible(View view) {
         assertNotNull(view);
+        int id=view.getId();
         Rect rect=new Rect();
         assertTrue("Control must be visible: "+id,view.getGlobalVisibleRect(rect));
         assertTrue("Control has visible area",rect.width()>0&&rect.height()>0);
@@ -117,16 +123,36 @@ public final class FinalUiFlowTest extends GuestActivityTestCase {
         launch(ShopActivity.class);
         runTestOnUiThread(()->{visible(R.id.shop_buy);visible(R.id.shop_list);});
         capture("05-shop");
-        runTestOnUiThread(()->((ShopActivity)activity).header.findViewById(R.id.shop_history).performClick());
+        final int shopBalance=((ShopActivity)activity).store.balance();
+        final int ledgerRows=((ShopActivity)activity).store.history().size();
+        runTestOnUiThread(()->{
+            ((ShopActivity)activity).findViewById(R.id.shop_favorites_toggle).performClick();
+            assertTrue(((ShopActivity)activity).favoritesOnly);
+            assertEquals(shopBalance,((ShopActivity)activity).store.balance());
+            assertEquals(ledgerRows,((ShopActivity)activity).store.history().size());
+            visible(R.id.shop_favorites_toggle);
+            visible((View)activity.findViewById(R.id.shop_categories).getParent());
+        });
+        LinearLayout categoryRow=activity.findViewById(R.id.shop_categories);
+        HorizontalScrollView categoryViewport=(HorizontalScrollView)categoryRow.getParent();
+        assertEquals("All and the five accessory slots must be reachable",6,categoryRow.getChildCount());
+        for(int index=0;index<categoryRow.getChildCount();index++){
+            View tab=categoryRow.getChildAt(index);
+            runTestOnUiThread(()->categoryViewport.scrollTo(tab.getLeft(),0));
+            getInstrumentation().waitForIdleSync();
+            EnhancementCapture.awaitFrame(getInstrumentation(),activity.getWindow());
+            runTestOnUiThread(()->{
+                visible(tab);
+                assertTrue("Category tab must be clickable: "+tab.getTag(),tab.isClickable());
+            });
+        }
+        runTestOnUiThread(()->categoryViewport.scrollTo(0,0));
         getInstrumentation().waitForIdleSync();
-        android.app.AlertDialog history=((ShopActivity)activity).historyDialog;
-        assertNotNull(history);assertTrue(history.isShowing());
-        assertTrue(((ShopActivity)activity).store.history().size()>0);
-        EnhancementCapture.capture(getInstrumentation(),history.getWindow(),"11-coin-history","final-ui-qa");
-        runTestOnUiThread(history::dismiss);
+        EnhancementCapture.awaitFrame(getInstrumentation(),activity.getWindow());
+        getInstrumentation().waitForIdleSync();capture("11-shop-hearts");
         launch(CustomizationActivity.class);
         runTestOnUiThread(()->{
-            visible(R.id.wardrobe_save);visible(R.id.wardrobe_scroll);visible(R.id.feature_help);
+            visible(R.id.wardrobe_save);visible(R.id.wardrobe_scroll);visible(R.id.wardrobe_scene);visible(R.id.feature_help);
         });
         capture("06-wardrobe");
         launch(GoalsActivity.class);

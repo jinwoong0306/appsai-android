@@ -241,30 +241,24 @@ public final class JourneyRewardFlowTest extends GuestActivityTestCase {
         }finally{getInstrumentation().removeMonitor(monitor);}
     }
 
-    public void testShopHistoryShowsRewardLabelAmountAndActualDayWithoutWriting() throws Exception {
+    public void testShopUsesRewardBalanceAndRetainedLedgerKeepsActualDayWithoutWriting() throws Exception {
         attempt(7);assertTrue(new QuestRewardStore(db).claim(7,day));
         ShopActivity shop=(ShopActivity)getInstrumentation().startActivitySync(new Intent(
-                getInstrumentation().getTargetContext(),ShopActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                getInstrumentation().getTargetContext(),ShopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         DemoShopStore original=shop.store;
         try {
             getInstrumentation().runOnMainSync(()->{
-                shop.store=wallet;shop.showHistory();
-                ListView list=(ListView)shop.historyDialog.findViewById(R.id.shop_history_list);
-                assertNotNull(list);
-                View row=list.getAdapter().getView(0,null,list);
-                assertEquals("quest:"+day,row.getTag());
-                assertEquals(shop.getString(R.string.shop_history_quest,day),
-                        ((TextView)row.findViewById(android.R.id.text1)).getText().toString());
-                String detail=((TextView)row.findViewById(android.R.id.text2)).getText().toString();
-                assertTrue(detail.contains(shop.getString(R.string.shop_history_change,20,520)));
-                assertFalse(detail.contains(shop.getString(R.string.shop_history_unknown_date)));
+                shop.store=wallet;shop.refresh();
+                kr.example.haliltalk.shop.CoinLedger.Entry reward=wallet.history().get(0);
+                assertEquals("quest:"+day,reward.eventKey);assertEquals("quest",reward.source);
+                assertEquals(20,reward.amount);assertEquals(520,reward.balance);assertEquals(day,reward.day);
+                assertNotNull(reward.createdAt);assertTrue(reward.createdAt>0);
+                assertTrue(((TextView)shop.header.findViewById(R.id.shop_balance)).getText().toString().contains("520"));
+                shop.findViewById(R.id.shop_favorites_toggle).performClick();
+                assertEquals(520,wallet.balance());assertEquals(2,wallet.history().size());
+                assertEquals(1L,android.database.DatabaseUtils.queryNumEntries(db,"quest_reward_receipts"));
             });
-            dismiss(shop.historyDialog,AlertDialog.BUTTON_POSITIVE);
             assertEquals(520,wallet.balance());assertEquals(2,wallet.history().size());
-        }finally{
-            getInstrumentation().runOnMainSync(()->{shop.store=original;shop.finish();});
-            getInstrumentation().waitForIdleSync();
-        }
+        } finally {getInstrumentation().runOnMainSync(()->{shop.store=original;shop.finish();});getInstrumentation().waitForIdleSync();}
     }
 }

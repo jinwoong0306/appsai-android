@@ -31,8 +31,7 @@ public final class GuideCaptureTest extends MainFlowTest {
     private String rewardDay;
 
     @Override protected void setUp() throws Exception {
-        assertEquals("Capture requires an explicitly disposable device", "true",
-                ((android.test.InstrumentationTestRunner)getInstrumentation()).getArguments().getString("isolatedCapture"));
+        assertTrue(getInstrumentation().getTargetContext().getPackageName().endsWith(".enhanceverify"));
         super.setUp();
         guideHelper=new FriendsDatabase(getInstrumentation().getTargetContext());
         guideDb=guideHelper.getWritableDatabase();
@@ -247,29 +246,25 @@ public final class GuideCaptureTest extends MainFlowTest {
         getInstrumentation().waitForIdleSync();
         EnhancementCapture.capture(getInstrumentation(),adventure.prompt.getWindow(),"adventure-confirm","guide-source");
         runTestOnUiThread(()->adventure.prompt.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick());
-        getInstrumentation().waitForIdleSync();
-        runTestOnUiThread(()->adventure.finish());adventure=null;
-        getInstrumentation().waitForIdleSync();awaitWindowFocus(journey.getWindow());
-        show(journey.findViewById(R.id.journey_reward));
+        getInstrumentation().waitForIdleSync();show(adventure.findViewById(R.id.adventure_reward_claim));
         rewardDay=java.time.LocalDate.now().toString();
         try(android.database.Cursor c=guideDb.rawQuery("SELECT COUNT(*) FROM quest_reward_receipts WHERE day=?",
                 new String[]{rewardDay})){
             assertTrue(c.moveToFirst());assertEquals("Guide reward fixture must be unclaimed",0,c.getInt(0));
         }
         startingBalance=new kr.example.haliltalk.shop.DemoShopStore(guideDb).balance();walletTouched=true;
-        EnhancementCapture.captureDisplay(getInstrumentation(),journey.getWindow(),"coins-start","guide-source");
-        runTestOnUiThread(()->journey.findViewById(R.id.journey_reward).performClick());
+        EnhancementCapture.captureDisplay(getInstrumentation(),adventure.getWindow(),"coins-start","guide-source");
+        runTestOnUiThread(()->adventure.findViewById(R.id.adventure_reward_claim).performClick());
         getInstrumentation().waitForIdleSync();
-        EnhancementCapture.capture(getInstrumentation(),journey.rewardDialog.getWindow(),"coins-confirm","guide-source");
-        runTestOnUiThread(()->journey.rewardDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick());
-        getInstrumentation().waitForIdleSync();show(journey.findViewById(R.id.journey_reward_status));
+        EnhancementCapture.capture(getInstrumentation(),adventure.rewardDialog.getWindow(),"coins-confirm","guide-source");
+        runTestOnUiThread(()->adventure.rewardDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick());
+        getInstrumentation().waitForIdleSync();show(adventure.findViewById(R.id.adventure_reward_balance));
         assertEquals(startingBalance+20,new kr.example.haliltalk.shop.DemoShopStore(guideDb).balance());
+        EnhancementCapture.captureDisplay(getInstrumentation(),adventure.getWindow(),"coins-result","guide-source");
         guideShop=(ShopActivity)getInstrumentation().startActivitySync(
                 new Intent(getInstrumentation().getTargetContext(),ShopActivity.class)
                         .putExtra("friend_id",guideFriend).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         getInstrumentation().waitForIdleSync();awaitWindowFocus(guideShop.getWindow());
-        show(guideShop.header.findViewById(R.id.shop_balance));
-        EnhancementCapture.captureDisplay(getInstrumentation(),guideShop.getWindow(),"coins-result","guide-source");
         assertFalse("Guide purchase fixture must start unowned",guideShop.store.owns("crown"));
         runTestOnUiThread(()->{guideShop.selected="crown";guideShop.refresh();});
         EnhancementCapture.captureDisplay(getInstrumentation(),guideShop.getWindow(),"purchase-selected","guide-source");
@@ -289,11 +284,32 @@ public final class GuideCaptureTest extends MainFlowTest {
         runTestOnUiThread(()->wardrobe.findViewById(R.id.wardrobe_save).performClick());
         runTestOnUiThread(()->wardrobe.finish());wardrobe=null;
         getInstrumentation().waitForIdleSync();awaitWindowFocus(guideShop.getWindow());
-        EnhancementCapture.captureDisplay(getInstrumentation(),guideShop.getWindow(),"history-open","guide-source");
-        runTestOnUiThread(()->guideShop.header.findViewById(R.id.shop_history).performClick());
-        getInstrumentation().waitForIdleSync();
-        EnhancementCapture.capture(getInstrumentation(),guideShop.historyDialog.getWindow(),"history-entries","guide-source");
-        runTestOnUiThread(()->guideShop.historyDialog.dismiss());
+        android.widget.ListView list=guideShop.findViewById(R.id.shop_list);
+        boolean originallyLiked=guideShop.collectionStore.favorites().contains("crown");
+        int balanceBeforeHeart=guideShop.store.balance();
+        try{
+            runTestOnUiThread(()->{
+                guideShop.collectionStore.setFavorite("crown",false);
+                guideShop.refresh();
+                int position=guideShop.visibleItems.indexOf("crown");
+                assertTrue(position>=0);
+                list.setSelectionFromTop(list.getHeaderViewsCount()+position,0);
+            });
+            getInstrumentation().waitForIdleSync();
+            View crownRow=list.findViewWithTag("crown");
+            assertNotNull(crownRow);
+            EnhancementCapture.captureDisplay(getInstrumentation(),guideShop.getWindow(),"favorite-row","guide-source");
+            runTestOnUiThread(()->{
+                assertTrue(crownRow.findViewById(R.id.shop_row_favorite).performClick());
+                guideShop.findViewById(R.id.shop_favorites_toggle).performClick();
+                assertTrue(guideShop.visibleItems.contains("crown"));
+                assertEquals(balanceBeforeHeart,guideShop.store.balance());
+            });
+            getInstrumentation().waitForIdleSync();
+            EnhancementCapture.captureDisplay(getInstrumentation(),guideShop.getWindow(),"favorites-only","guide-source");
+        }finally{
+            runTestOnUiThread(()->guideShop.collectionStore.setFavorite("crown",originallyLiked));
+        }
         openWardrobe();
         for(String scene:new String[]{"study","bedroom","library","cafe"}){
             View target=wardrobe.findViewById(R.id.wardrobe_backgrounds).findViewWithTag(scene);

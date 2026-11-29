@@ -12,6 +12,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import kr.example.haliltalk.auth.AccountSession;
 import kr.example.haliltalk.character.CharacterCatalog;
+import kr.example.haliltalk.character.SceneBackgrounds;
 import kr.example.haliltalk.data.FriendsDatabase;
 
 public final class WardrobeReferenceTest extends GuestActivityTestCase {
@@ -48,6 +49,8 @@ public final class WardrobeReferenceTest extends GuestActivityTestCase {
             launch();awaitWindowFocus(activity.getWindow());capture("wardrobe-initial.png");
             getInstrumentation().runOnMainSync(()->{
                 android.widget.Button cancel=activity.findViewById(R.id.wardrobe_cancel);
+                assertEquals(activity.getString(R.string.wardrobe_preview_description,CharacterCatalog.nameFor("reading")),
+                        activity.findViewById(R.id.wardrobe_scene).getContentDescription());
                 assertFalse(cancel.isEnabled());
                 assertEquals(activity.getColor(R.color.reference_muted),cancel.getCurrentTextColor());
             });
@@ -80,6 +83,8 @@ public final class WardrobeReferenceTest extends GuestActivityTestCase {
             });
             getInstrumentation().runOnMainSync(()->{
                 assertEquals(fixtureId,activity.friendId);chooseScene("study");
+                assertTrue(activity.findViewById(R.id.wardrobe_scene).getContentDescription().toString()
+                        .contains(activity.getString(SceneBackgrounds.label("study"))));
                 assertTrue(activity.hasChanges());assertEquals("none",scenes.getString(fixturePackage,"none"));
                 assertTrue(activity.findViewById(R.id.wardrobe_save).isEnabled());
                 android.widget.Button cancel=activity.findViewById(R.id.wardrobe_cancel);

@@ -98,12 +98,18 @@ public final class HelpGuideTest extends GuestActivityTestCase {
     }
 
     private void select(String tutorial) {
+        View[] question={null};
+        boolean[] shown={false},clicked={false};
         getInstrumentation().runOnMainSync(()->{
-            View question=dialog().findViewById(R.id.help_questions).findViewWithTag(tutorial);
-            assertNotNull(question);
-            assertTrue(question.isShown());
-            assertTrue(question.performClick());
+            question[0]=dialog().findViewById(R.id.help_questions).findViewWithTag(tutorial);
+            if(question[0]!=null){
+                shown[0]=question[0].isShown();
+                if(shown[0])clicked[0]=question[0].performClick();
+            }
         });
+        assertNotNull("Question must exist in the current menu: "+tutorial,question[0]);
+        assertTrue("Question must be shown: "+tutorial,shown[0]);
+        assertTrue("Question must handle its click: "+tutorial,clicked[0]);
         settle();
     }
 
@@ -179,9 +185,9 @@ public final class HelpGuideTest extends GuestActivityTestCase {
     public void testEveryContextOpensItsOwnQuestionButtons() {
         String[] topics={"home","journey","adventure","shop","wardrobe","goals","chat","settings"};
         String[][] expected={{"action","friend","unread","coins"},{"action","review","adventure"},
-                {"adventure","review","coins"},{"purchase","coins","history"},
+                {"adventure","review","coins"},{"purchase","favorites"},
                 {"background","purchase"},{"goals","action","files"},{"chat","unread","goals"},
-                {"files","friend","history"}};
+                {"files","friend"}};
         for(int index=0;index<topics.length;index++) {
             open(topics[index]);
             assertMenu(expected[index]);
@@ -199,7 +205,7 @@ public final class HelpGuideTest extends GuestActivityTestCase {
                 if(!tutorials.add(id))continue;
                 GuideCatalog.Tutorial tutorial=GuideCatalog.get(id);
                 assertEquals(id,tutorial.id);
-                int count=("history".equals(id)||"unread".equals(id))?2:3;
+                int count=("favorites".equals(id)||"unread".equals(id))?2:3;
                 assertEquals(count,tutorial.images.length);
                 assertEquals(count*3,context.getResources().getStringArray(tutorial.steps).length);
                 assertTrue(context.getText(tutorial.details).length()>0);
@@ -225,22 +231,22 @@ public final class HelpGuideTest extends GuestActivityTestCase {
         click(R.id.help_previous);
         assertStep("purchase",0);
         click(R.id.help_previous);
-        assertMenu("purchase","coins","history");
-        select("history");
-        assertStep("history",0);
+        assertMenu("purchase","favorites");
+        select("favorites");
+        assertStep("favorites",0);
         click(R.id.help_next);
-        assertStep("history",1);
+        assertStep("favorites",1);
         click(R.id.help_next);
-        assertMenu("purchase","coins","history");
-        select("coins");
+        assertMenu("purchase","favorites");
+        select("purchase");
         click(R.id.help_next);
         click(R.id.help_next);
-        assertStep("coins",2);
+        assertStep("purchase",2);
         click(R.id.help_next);
-        assertMenu("purchase","coins","history");
+        assertMenu("purchase","favorites");
         select("purchase");
         click(R.id.help_back);
-        assertMenu("purchase","coins","history");
+        assertMenu("purchase","favorites");
         assertFalse(HelpGuide.isHomeComplete(context));
     }
 
@@ -302,7 +308,7 @@ public final class HelpGuideTest extends GuestActivityTestCase {
         });
         click(R.id.help_back);
         recreate();
-        assertMenu("purchase","coins","history");
+        assertMenu("purchase","favorites");
         assertFalse(HelpGuide.isHomeComplete(context));
     }
 

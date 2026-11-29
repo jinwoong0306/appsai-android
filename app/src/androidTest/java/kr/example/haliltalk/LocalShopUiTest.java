@@ -65,28 +65,19 @@ public final class LocalShopUiTest extends ShopFixtureTest {
         });
     }
 
-    public void testHistoryUsesActualLedgerAndPurchaseKeepsFilteredItemReadyToWear() throws Throwable {
+    public void testPurchaseWritesLedgerAndKeepsCategoryItemReadyToWear() throws Throwable {
         runTestOnUiThread(()->{
-            assertEquals(View.GONE,activity.header.findViewById(R.id.collection_wishlist).getVisibility());
-            assertEquals(View.GONE,activity.header.findViewById(R.id.collection_album).getVisibility());
-            activity.ownership=2;activity.refresh();activity.selected="crown";activity.refresh();
+            activity.header.findViewById(R.id.shop_categories).findViewWithTag("hat").performClick();
             activity.findViewById(R.id.shop_buy).performClick();
             activity.purchaseDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            assertEquals("crown",activity.selected);assertEquals(0,activity.ownership);
+            assertEquals("crown",activity.selected);assertEquals(1,activity.category);
             assertTrue(activity.visibleItems.contains("crown"));assertTrue(activity.store.owns("crown"));
             assertEquals(410,activity.store.balance());
-            activity.header.findViewById(R.id.shop_history).performClick();
-            assertTrue(activity.historyDialog.isShowing());
-            ListView history=activity.historyDialog.findViewById(R.id.shop_history_list);
-            assertNotNull(history);assertEquals(2,history.getCount());
+            assertEquals(2,activity.store.history().size());
             kr.example.haliltalk.shop.CoinLedger.Entry purchase=
-                    (kr.example.haliltalk.shop.CoinLedger.Entry)history.getAdapter().getItem(0);
+                    activity.store.history().get(0);
             assertEquals("purchase:crown",purchase.eventKey);assertEquals(-90,purchase.amount);
             assertEquals(410,purchase.balance);
-            View row=history.getAdapter().getView(0,null,history);
-            assertEquals("purchase:crown",row.getTag());
-            assertFalse(history.getAdapter().isEnabled(0));
-            activity.historyDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             SQLiteDatabase original=activity.db;
             try{
                 activity.db=fixture;activity.findViewById(R.id.shop_buy).performClick();
@@ -96,31 +87,24 @@ public final class LocalShopUiTest extends ShopFixtureTest {
         });
     }
 
-    public void testAlbumProgressMissingDiscoveryAndThemeOpen() throws Throwable {
+    public void testToolbarHeartsFilterOnlyActiveCategoryWithoutOldShopPanels() throws Throwable {
         runTestOnUiThread(()->{
-            activity.header.findViewById(R.id.collection_album_toggle).performClick();
-            LinearLayout album=activity.header.findViewById(R.id.collection_album);
-            assertEquals(4,album.getChildCount());
-            int[] owned={4,4,0,0},total={6,7,11,6};
-            for(int i=0;i<4;i++){
-                View card=album.getChildAt(i);
-                assertEquals(activity.getString(R.string.collection_progress,owned[i],total[i]),
-                        ((TextView)card.findViewById(R.id.collection_progress)).getText().toString());
-                assertTrue(card.findViewById(R.id.collection_discover).isEnabled());
+            activity.collectionStore.setFavorite("crown",true);activity.collectionStore.setFavorite("coffee_cup",true);
+            activity.category=5;activity.renderCategories();activity.refresh();
+            activity.findViewById(R.id.shop_favorites_toggle).performClick();
+            assertTrue(activity.favoritesOnly);assertEquals(1,activity.visibleItems.size());assertEquals("coffee_cup",activity.visibleItems.get(0));
+            View row=activity.adapter.getView(0,null,(ListView)activity.findViewById(R.id.shop_list));
+            assertNotNull(row.findViewById(R.id.shop_row_character));assertNotNull(row.findViewById(R.id.shop_row_name));
+            assertNotNull(row.findViewById(R.id.shop_row_price));assertTrue(row.findViewById(R.id.shop_row_favorite).isSelected());
+            row.findViewById(R.id.shop_row_favorite).performClick();
+            assertTrue(activity.visibleItems.isEmpty());assertTrue(activity.collectionStore.favorites().contains("crown"));
+            assertFalse(activity.collectionStore.favorites().contains("coffee_cup"));
+            for(String name:new String[]{"shop_filters","shop_stage","shop_preview","shop_character","collection_album","collection_target","collection_earn","shop_history"}){
+                int id=getInstrumentation().getTargetContext().getResources().getIdentifier(name,"id",getInstrumentation().getTargetContext().getPackageName());
+                assertTrue(name,id==0||activity.findViewById(id)==null);
             }
-        });
-        LinearLayout album=activity.header.findViewById(R.id.collection_album);
-        runTestOnUiThread(()->{
-            album.getChildAt(3).findViewById(R.id.collection_discover).performClick();
-            assertEquals(4,activity.theme);assertEquals(2,activity.ownership);assertEquals(0,activity.category);
-            for(String item:activity.visibleItems){
-                assertEquals(4,kr.example.haliltalk.shop.ShopCatalog.themeFor(item));assertFalse(activity.store.owns(item));
-            }
-            activity.category=5;activity.ownership=1;activity.refresh();assertNull(activity.selected);
-            assertFalse(activity.header.findViewById(R.id.collection_set).isEnabled());
-            activity.openCollectionTheme(3,false);
-            assertEquals(3,activity.theme);assertEquals(0,activity.category);assertEquals(0,activity.ownership);
-            assertEquals(11,activity.visibleItems.size());assertEquals(500,activity.store.balance());
+            assertEquals(500,activity.store.balance());assertEquals(0L,android.database.DatabaseUtils.queryNumEntries(fixture,"purchases"));
+            assertEquals(0L,android.database.DatabaseUtils.queryNumEntries(fixture,"appearance"));assertEquals(1,activity.store.history().size());
         });
     }
 
@@ -160,4 +144,20 @@ public final class LocalShopUiTest extends ShopFixtureTest {
         }
     }
 
+
+    public void testInvalidLegacyTargetCannotPartiallyMigrateOrChargeFromHearts() throws Throwable {
+        runTestOnUiThread(()->{
+            fixture.execSQL("DROP TABLE shop_favorites");
+            fixture.execSQL("INSERT OR REPLACE INTO shop_wishlist(singleton,item) VALUES(1,'invalid-accessory')");
+            activity.refresh();assertFalse(activity.favoritesLoaded);
+            View row=activity.adapter.getView(activity.visibleItems.indexOf("crown"),null,(ListView)activity.findViewById(R.id.shop_list));
+            assertFalse(row.findViewById(R.id.shop_row_favorite).isEnabled());
+            try(Cursor rows=fixture.rawQuery("SELECT name FROM sqlite_master WHERE name='shop_favorites'",null)) {assertEquals(0,rows.getCount());}
+            activity.toggleFavorite("crown");assertNull(activity.purchaseDialog);
+            assertEquals(500,activity.store.balance());assertEquals(0L,android.database.DatabaseUtils.queryNumEntries(fixture,"purchases"));
+            activity.collectionStore.setTarget("crown");activity.refresh();
+            assertTrue(activity.favoritesLoaded);assertTrue(activity.collectionStore.favorites().contains("crown"));
+            assertEquals(500,activity.store.balance());assertEquals(0L,android.database.DatabaseUtils.queryNumEntries(fixture,"purchases"));
+        });
+    }
 }

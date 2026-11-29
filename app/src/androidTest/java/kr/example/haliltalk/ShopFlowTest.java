@@ -1,33 +1,23 @@
 package kr.example.haliltalk;
 
-import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
-import android.test.InstrumentationTestCase;
 import kr.example.haliltalk.shop.DemoShopStore;
 
 public final class ShopFlowTest extends GuestActivityTestCase {
-    public void testPreviewPickerMarksCurrentCharacterAfterReopening() throws Throwable {
+    public void testShopHasCategoriesAndHeartsWithoutASeparatePreviewPicker() throws Throwable {
         ShopActivity activity=(ShopActivity)getInstrumentation().startActivitySync(new Intent()
                 .setClassName(getInstrumentation().getTargetContext(),ShopActivity.class.getName())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        try {
-            getInstrumentation().waitForIdleSync();
-            runTestOnUiThread(()->{
-                activity.header.findViewById(R.id.shop_character).performClick();
-                android.widget.ListView choices=activity.characterDialog.getListView();
-                int original=java.util.Arrays.asList(kr.example.haliltalk.character.CharacterCatalog.CHARACTER_IDS).indexOf(activity.base);
-                assertEquals(original,choices.getCheckedItemPosition());
-                int next=(original+1)%choices.getCount();
-                choices.performItemClick(null,next,choices.getAdapter().getItemId(next));
-                assertFalse(activity.characterDialog.isShowing());
-                activity.header.findViewById(R.id.shop_character).performClick();
-                assertEquals(next,activity.characterDialog.getListView().getCheckedItemPosition());
-                activity.characterDialog.cancel();
-                assertEquals(kr.example.haliltalk.character.CharacterCatalog.CHARACTER_IDS[next],activity.base);
-            });
-        } finally {runTestOnUiThread(activity::finish);}
+        try {getInstrumentation().waitForIdleSync();runTestOnUiThread(()->{
+            assertEquals(6,((android.view.ViewGroup)activity.header.findViewById(R.id.shop_categories)).getChildCount());
+            assertNotNull(activity.findViewById(R.id.shop_favorites_toggle));
+            assertNotNull(activity.findViewById(R.id.shop_list));
+            int picker=getInstrumentation().getTargetContext().getResources().getIdentifier("shop_character","id",getInstrumentation().getTargetContext().getPackageName());
+            assertTrue(picker==0||activity.findViewById(picker)==null);
+            assertNull(activity.header.findViewWithTag("wearing_summary"));
+        });}finally{runTestOnUiThread(activity::finish);}
     }
 
     public void testPreviewCancelConfirmAndOwnedState() throws Throwable {
@@ -59,8 +49,6 @@ public final class ShopFlowTest extends GuestActivityTestCase {
                 runTestOnUiThread(()->{
                     assertEquals(410,store.balance());assertTrue(store.owns("crown"));
                     assertTrue(activity.findViewById(R.id.shop_buy).isEnabled());
-                    assertEquals(activity.getString(R.string.shop_try_on),
-                            ((android.widget.Button)activity.findViewById(R.id.shop_buy)).getText().toString());
                     activity.confirmPurchase();
                     assertEquals(410,store.balance());
                     activity.selected="rocket_pack";activity.refresh();

@@ -1,9 +1,16 @@
 <resources>
     <item type="id" name="nav_shop"/>
     <string name="shop_title">상점</string>
-    <string name="shop_filters_open">필터</string>
-    <string name="shop_filters_close">필터 접기</string>
-    <string name="shop_filters_active">필터 %1$d</string>
+    <string name="shop_show_favorites">선택한 부위의 찜한 소품만 보기</string>
+    <string name="shop_show_all">선택한 부위의 모든 소품 보기</string>
+    <string name="shop_favorite">찜하기</string>
+    <string name="shop_favorite_item">%1$s 찜하기</string>
+    <string name="shop_unfavorite_item">%1$s 찜 해제하기</string>
+    <string name="shop_favorite_added">찜했어요.</string>
+    <string name="shop_favorite_removed">찜을 해제했어요.</string>
+    <string name="shop_favorite_failed">찜을 저장하지 못했어요. 하트를 다시 눌러 주세요.</string>
+    <string name="shop_favorites_read_failed">찜을 불러오지 못했어요. 부위나 하트를 눌러 다시 확인해 주세요.</string>
+    <string name="shop_favorites_empty">이 부위에 찜한 소품이 없어요. 위 하트를 누르면 모든 소품을 볼 수 있어요.</string>
     <string name="shop_balance">%1$d 코인</string>
     <string name="shop_owned">보유 중</string>
     <string name="shop_price">%1$d 코인</string>
@@ -23,7 +30,7 @@
     <string name="shop_theme_label">테마</string>
     <string name="shop_slot_label">착용 부위</string>
     <string name="shop_filter_label">소장 상태</string>
-    <string name="shop_empty">조건에 맞는 소품이 없어요. 테마·부위·소장 조건을 바꿔 보세요.</string>
+    <string name="shop_empty">이 부위에 소품이 없어요. 다른 부위를 골라 주세요.</string>
     <string name="shop_select_item">소품을 선택해 주세요</string>
     <string name="shop_action_item">%1$s · %2$s</string>
     <string name="shop_shortfall">%1$d 코인 · %2$d 부족</string>
@@ -81,7 +88,4 @@
         <item>비 오는 날 외출을 함께하는 우산</item>
     </string-array>
     <string-array name="shop_categories"><item>전체</item><item>머리</item><item>얼굴</item><item>목·몸</item><item>등</item><item>손소품</item></string-array>
-    <string name="shop_demo_notice">구매 체험용 코인과 임시 가격이에요. 현금 결제가 아니에요.</string>
-    <string name="shop_history_notice">이 계정의 기기 내 기록이에요. 이전 구매의 시각은 기록하지 않았어요.</string>
-    <string name="shop_history_detail">%1$s\n%2$s</string>
 </resources>

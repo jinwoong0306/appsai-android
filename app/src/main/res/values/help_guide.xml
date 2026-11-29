@@ -196,4 +196,14 @@
     <string name="help_goals_details">목표 완료·다시 진행·삭제는 확인 후 반영돼요. 목표 완료 보상이나 추가 XP는 없어요. AI 공유는 직접 선택하며, 기한 알림은 알림 허용과 기기 상태에 따라 늦을 수 있어요.</string>
     <string name="help_history_details">코인 원장은 현재 계정·기기의 오프라인 기록이에요. 지급·구매와 같은 트랜잭션으로 금액과 결과 잔액을 기록해요. 기존 잔액은 증액 없이 이전 잔액으로 옮기며 확인하지 못한 과거 시각을 만들지 않아요. 클라우드 백업이나 목표 파일로 코인과 소품 구매 권한을 옮기지 않아요.</string>
     <string name="help_files_details">목표 JSON 파일은 직접 고른 범위를 내보내고, 가져오기는 검증과 미리보기 뒤 확인한 목표를 추가해요. 기존 목표를 자동 덮어쓰지 않아요. 대화·사용량·XP·코인·소품 구매 권한·작은 행동·모험 기록은 목표 파일에 포함하지 않아요. 목표 내용이 담긴 파일은 공유할 대상을 직접 확인해요.</string>
+    <string name="help_favorites_question">마음에 든 소품만 어떻게 보나요?</string>
+    <string-array name="help_favorites_steps">
+        <item>소품 옆 하트를 눌러요</item>
+        <item>마음에 드는 소품마다 하트를 눌러요. 다시 누르면 해제돼요.</item>
+        <item>소품 목록 행의 하트 버튼</item>
+        <item>상단 하트로 모아 봐요</item>
+        <item>상단 하트를 누르면 지금 카테고리에서 하트를 누른 소품만 남아요. 한 번 더 누르면 전체 목록으로 돌아가요.</item>
+        <item>상점 상단의 하트 버튼</item>
+    </string-array>
+    <string name="help_favorites_details">하트는 현재 기기의 계정에 저장돼요. 하트를 눌러도 구매되거나 착용되지 않고 코인도 줄어들지 않아요.</string>
 </resources>
