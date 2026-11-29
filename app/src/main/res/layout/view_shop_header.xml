@@ -1,45 +1,88 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:paddingBottom="8dp">
-    <TextView android:id="@+id/shop_balance" style="@style/BodyText" android:textStyle="bold" android:gravity="end"/>
-    <TextView style="@style/SecondaryText" android:text="@string/shop_demo_notice"/>
-    <FrameLayout android:id="@+id/shop_stage" android:layout_width="match_parent"
-        android:layout_height="144dp" android:background="@drawable/bg_scene_frame">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/shop_balance" style="@style/BodyText"
+            android:layout_width="0dp" android:layout_weight="1" android:textStyle="bold"/>
+        <TextView android:id="@+id/shop_collection" style="@style/SecondaryText"
+            android:layout_width="0dp" android:layout_weight="1" android:gravity="end"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <Button android:id="@+id/collection_earn" style="@style/SecondaryButton"
+            android:layout_width="0dp" android:layout_weight="1" android:text="@string/collection_earn"
+            android:layout_marginEnd="8dp"/>
+    </LinearLayout>
+    <TextView android:id="@+id/collection_earn_notice" style="@style/SecondaryText"
+        android:text="@string/collection_earn_notice" android:visibility="gone"/>
+    <FrameLayout android:id="@+id/shop_stage" android:layout_width="match_parent" android:layout_height="112dp"
+        android:background="@drawable/bg_scene_frame">
         <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
-            android:src="@drawable/scene_shop" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+            android:src="@drawable/scene_shop" android:scaleType="centerCrop"
+            android:importantForAccessibility="no"/>
         <kr.example.haliltalk.character.CharacterView android:id="@+id/shop_preview"
-            android:layout_width="match_parent" android:layout_height="match_parent"/>
+            android:layout_width="104dp" android:layout_height="112dp" android:layout_gravity="center"/>
     </FrameLayout>
-    <TextView android:id="@+id/shop_selected_name" style="@style/SectionTitle" android:layout_marginTop="0dp"/>
+    <TextView android:id="@+id/shop_selected_name" style="@style/SectionTitle"
+        android:layout_marginTop="8dp" android:layout_marginBottom="0dp"/>
     <TextView android:id="@+id/shop_selected_description" style="@style/SecondaryText"/>
-    <Button android:id="@+id/shop_character" style="@style/SecondaryButton"/>
-    <Button android:id="@+id/collection_set" style="@style/SecondaryButton" android:text="@string/collection_set"/>
-    <Button android:id="@+id/shop_filters_toggle" style="@style/SecondaryButton" android:text="@string/shop_filters_open"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <Button android:id="@+id/shop_character" style="@style/SecondaryButton"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="8dp"/>
+        <Button android:id="@+id/collection_set" style="@style/SecondaryButton"
+            android:layout_width="0dp" android:layout_weight="1" android:text="@string/collection_set"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <Button android:id="@+id/shop_filters_toggle" style="@style/SecondaryButton"
+            android:layout_width="0dp" android:layout_weight="1" android:text="@string/shop_filters_open"
+            android:layout_marginEnd="4dp"/>
+        <Button android:id="@+id/collection_wishlist_toggle" style="@style/SecondaryButton"
+            android:layout_width="0dp" android:layout_weight="1" android:text="@string/collection_wishlist_open"
+            android:layout_marginEnd="4dp"/>
+        <Button android:id="@+id/collection_album_toggle" style="@style/SecondaryButton"
+            android:layout_width="0dp" android:layout_weight="1" android:text="@string/collection_album_open"/>
+    </LinearLayout>
     <LinearLayout android:id="@+id/shop_filters_panel" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-        <TextView style="@style/BodyText" android:text="@string/shop_theme_label" android:labelFor="@+id/shop_theme"/>
-        <Spinner android:id="@id/shop_theme" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:minHeight="48dp"/>
-        <TextView style="@style/BodyText" android:text="@string/shop_filter_label" android:labelFor="@+id/shop_filter"/>
-        <Spinner android:id="@id/shop_filter" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:minHeight="48dp"/>
-        <TextView android:id="@+id/shop_theme_description" style="@style/SecondaryText"/>
-        <TextView style="@style/BodyText" android:text="@string/shop_slot_label"/>
-        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
-            <LinearLayout android:id="@+id/shop_categories" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:orientation="horizontal"/>
-        </HorizontalScrollView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginEnd="8dp">
+            <TextView style="@style/BodyText" android:text="@string/shop_theme_label" android:labelFor="@+id/shop_theme"/>
+            <Spinner android:id="@id/shop_theme" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/BodyText" android:text="@string/shop_filter_label" android:labelFor="@+id/shop_filter"/>
+            <Spinner android:id="@id/shop_filter" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp"/>
+        </LinearLayout>
     </LinearLayout>
-    <Button android:id="@+id/collection_wishlist_toggle" style="@style/SecondaryButton" android:text="@string/collection_wishlist_open"/>
+    <TextView android:id="@+id/shop_theme_description" style="@style/SecondaryText"/>
+    <TextView style="@style/BodyText" android:text="@string/shop_slot_label"/>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+        <LinearLayout android:id="@+id/shop_categories" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>
+    </HorizontalScrollView>
+    </LinearLayout>
     <LinearLayout android:id="@+id/collection_wishlist" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"
-        android:background="@drawable/bg_card" android:padding="12dp">
-        <TextView android:id="@+id/collection_target" style="@style/BodyText" android:accessibilityLiveRegion="polite"/>
-        <Button android:id="@+id/collection_reveal" style="@style/SecondaryButton" android:text="@string/collection_reveal"/>
-        <Button android:id="@+id/collection_clear" style="@style/SecondaryButton" android:text="@string/collection_clear"/>
+        android:layout_height="wrap_content" android:orientation="vertical"
+        android:background="@drawable/bg_card" android:padding="12dp" android:visibility="gone">
+        <TextView android:id="@+id/collection_target" style="@style/BodyText"
+            android:accessibilityLiveRegion="polite"/>
+        <Button android:id="@+id/collection_reveal" style="@style/SecondaryButton"
+            android:text="@string/collection_reveal"/>
+        <Button android:id="@+id/collection_action" style="@style/PrimaryButton"/>
+        <Button android:id="@+id/collection_clear" style="@style/SecondaryButton"
+            android:text="@string/collection_clear"/>
     </LinearLayout>
     <TextView android:id="@+id/collection_message" style="@style/SecondaryText"
         android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+    <LinearLayout android:id="@+id/collection_album" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
     <TextView android:id="@+id/shop_results" style="@style/SecondaryText" android:accessibilityLiveRegion="polite"/>
     <TextView android:id="@+id/shop_empty" style="@style/BodyText" android:text="@string/shop_empty"
         android:padding="16dp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>

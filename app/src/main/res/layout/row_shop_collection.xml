@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_card"
+    android:padding="12dp" android:layout_marginBottom="8dp">
+    <TextView android:id="@+id/collection_theme_name" style="@style/SectionTitle"
+        android:layout_marginTop="0dp" android:layout_marginBottom="4dp"/>
+    <TextView android:id="@+id/collection_progress" style="@style/BodyText"/>
+    <TextView android:id="@+id/collection_missing" style="@style/SecondaryText"/>
+    <Button android:id="@+id/collection_theme_open" style="@style/SecondaryButton"
+        android:text="@string/collection_theme_open"/>
+    <Button android:id="@+id/collection_discover" style="@style/SecondaryButton"
+        android:text="@string/collection_discover"/>
+</LinearLayout>

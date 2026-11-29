@@ -2,13 +2,15 @@
     <item type="id" name="nav_shop"/>
     <item type="id" name="shop_history"/>
     <string name="shop_title">상점</string>
-    <string name="shop_balance">데모 코인 %1$d</string>
-    <string name="shop_demo_notice">구매 체험용 코인과 임시 가격이에요. 현금 결제가 아니에요.</string>
+    <string name="shop_filters_open">필터</string>
+    <string name="shop_filters_close">필터 접기</string>
+    <string name="shop_filters_active">필터 %1$d</string>
+    <string name="shop_balance">%1$d 코인</string>
     <string name="shop_owned">보유 중</string>
-    <string name="shop_price">데모 %1$d 코인</string>
-    <string name="shop_buy">%1$d 데모 코인으로 구매</string>
-    <string name="shop_preview_character">%1$s · 캐릭터 변경</string>
-    <string name="shop_insufficient">데모 코인이 부족해요</string>
+    <string name="shop_price">%1$d 코인</string>
+    <string name="shop_buy">%1$d 코인으로 구매</string>
+    <string name="shop_preview_character">%1$s · 바꾸기</string>
+    <string name="shop_insufficient">코인이 부족해요</string>
     <string name="shop_invalid">구매할 수 없는 아이템이에요.</string>
     <string name="shop_confirm_title">데모 아이템 구매</string>
     <string name="shop_confirm">%1$s · %2$d 데모 코인\n잔액 %3$d → 구매 후 %4$d 코인\n구매 후 꾸미기에서 직접 저장해야 착용이 반영돼요.</string>
@@ -17,9 +19,7 @@
     <string name="shop_locked">%1$s\n상점 · %2$d 코인</string>
     <string name="shop_open">상점 열기</string>
     <string name="shop_ownership_needed">보유한 아이템만 저장할 수 있어요.</string>
-    <string name="shop_filters_open">필터</string>
-    <string name="shop_filters_close">필터 접기</string>
-    <string name="shop_filters_active">필터 %1$d</string>
+    <string name="shop_collection">소품 %1$d / %2$d개</string>
     <string name="shop_results">소품 %1$d개</string>
     <string name="shop_theme_label">테마</string>
     <string name="shop_slot_label">착용 부위</string>
@@ -27,22 +27,18 @@
     <string name="shop_empty">조건에 맞는 소품이 없어요. 테마·부위·소장 조건을 바꿔 보세요.</string>
     <string name="shop_select_item">소품을 선택해 주세요</string>
     <string name="shop_action_item">%1$s · %2$s</string>
-    <string name="shop_purchase_failed">구매를 저장하지 못했어요. 코인은 차감되지 않았어요. 다시 눌러 주세요.</string>
-    <string name="shop_account_changed">계정이나 저장소가 바뀌었어요. 상점을 다시 열어 주세요.</string>
     <string name="shop_history_title">코인·구매 내역</string>
-    <string name="shop_history_notice">이 계정의 기기 내 기록이에요. 이전 구매의 시각은 기록하지 않았어요.</string>
-    <string name="shop_history_purchase">%1$s 구매</string>
-    <string name="shop_history_starter">첫 데모 코인</string>
-    <string name="shop_history_quest">%1$s · 오늘의 시도 보상</string>
+    <string name="shop_history_failed">내역을 불러오지 못했어요. 다시 열어 주세요.</string>
     <string name="shop_history_opening">기록 시작 시 잔액</string>
     <string name="shop_history_opening_balance">잔액 %1$d 코인</string>
-    <string name="shop_history_change">%1$+d 코인 · 잔액 %2$d</string>
-    <string name="shop_history_detail">%1$s\n%2$s</string>
     <string name="shop_history_unknown_date">이전 기록 · 시각 없음</string>
-    <string name="shop_history_failed">내역을 불러오지 못했어요. 다시 열어 주세요.</string>
+    <string name="shop_history_starter">첫 데모 코인</string>
+    <string name="shop_history_purchase">%1$s 구매</string>
+    <string name="shop_history_quest">%1$s · 오늘의 시도 보상</string>
+    <string name="shop_history_change">%1$+d 코인 · 잔액 %2$d</string>
+    <string name="shop_purchase_failed">구매를 저장하지 못했어요. 코인은 차감되지 않았어요. 다시 눌러 주세요.</string>
+    <string name="shop_account_changed">계정이나 저장소가 바뀌었어요. 상점을 다시 열어 주세요.</string>
     <string-array name="shop_themes"><item>모든 테마</item><item>독서와 휴식</item><item>가벼운 외출</item><item>함께 축하</item><item>새로운 탐험</item></string-array>
-    <string-array name="shop_filters"><item>모두 보기</item><item>보유한 소품</item><item>아직 없는 소품</item><item>지금 구매 가능</item></string-array>
-    <string-array name="shop_categories"><item>전체</item><item>머리</item><item>얼굴</item><item>목·몸</item><item>등</item><item>손소품</item></string-array>
     <string-array name="shop_theme_descriptions">
         <item>30가지 소품을 모아 나만의 친구 모습을 만들어 보세요.</item>
         <item>책 한 장, 따뜻한 한 잔과 어울리는 편안한 소품이에요.</item>
@@ -50,6 +46,7 @@
         <item>특별한 날과 작은 성취를 함께 축하하는 소품이에요.</item>
         <item>해적부터 우주 여행까지 새로운 이야기를 상상해요.</item>
     </string-array>
+    <string-array name="shop_filters"><item>모두 보기</item><item>보유한 소품</item><item>아직 없는 소품</item><item>지금 구매 가능</item></string-array>
     <string-array name="shop_item_descriptions">
         <item>햇살 좋은 산책에 어울리는 넓은 챙</item>
         <item>가볍게 뛰어나갈 때 쓰는 모자</item>
@@ -82,4 +79,8 @@
         <item>쉬는 시간 친구와 즐기는 놀이</item>
         <item>비 오는 날 외출을 함께하는 우산</item>
     </string-array>
+    <string-array name="shop_categories"><item>전체</item><item>머리</item><item>얼굴</item><item>목·몸</item><item>등</item><item>손소품</item></string-array>
+    <string name="shop_demo_notice">구매 체험용 코인과 임시 가격이에요. 현금 결제가 아니에요.</string>
+    <string name="shop_history_notice">이 계정의 기기 내 기록이에요. 이전 구매의 시각은 기록하지 않았어요.</string>
+    <string name="shop_history_detail">%1$s\n%2$s</string>
 </resources>
