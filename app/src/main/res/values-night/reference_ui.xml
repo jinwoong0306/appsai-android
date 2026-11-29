@@ -8,4 +8,5 @@
     <color name="reference_preview">#352840</color>
     <color name="reference_lavender">@color/lavender</color>
     <color name="reference_purple_ink">#F1D9FF</color>
+    <color name="reference_cloud">#54405F</color>
 </resources>

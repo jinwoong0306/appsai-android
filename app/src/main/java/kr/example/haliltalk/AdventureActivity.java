@@ -30,8 +30,8 @@ import kr.example.haliltalk.data.QuestRewardStore;
 /** Native participation loop. Routes and coin rewards require separate explicit confirmation. */
 public final class AdventureActivity extends FeatureActivity {
     private static final int[] STAMPS={1,3,7,14};
-    private static final int[] SCENES={R.drawable.scene_garden,R.drawable.scene_study,
-            R.drawable.scene_bedroom,R.drawable.scene_library};
+    private static final int[] SCENES={R.drawable.bg_home_clouds,R.drawable.scene_garden,
+            R.drawable.scene_study,R.drawable.scene_bedroom};
     private static final int[] SUGGESTIONS={R.id.adventure_suggestion_one,
             R.id.adventure_suggestion_two,R.id.adventure_suggestion_three};
     private FriendsDatabase helper;

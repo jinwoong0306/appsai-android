@@ -417,6 +417,68 @@ public final class AdventureFlowTest extends GuestActivityTestCase {
         }finally{getInstrumentation().removeMonitor(monitor);}
     }
 
+    private void assertPostcardScene(android.widget.ImageView image,int resource) throws Throwable {
+        runTestOnUiThread(()->{
+            android.graphics.drawable.Drawable shown=image.getDrawable();
+            assertNotNull(shown);
+            android.graphics.drawable.Drawable actual=shown.getConstantState().newDrawable(
+                    activity.getResources(),activity.getTheme());
+            android.graphics.drawable.Drawable expected=activity.getDrawable(resource);
+            android.graphics.Bitmap actualPixels=android.graphics.Bitmap.createBitmap(
+                    180,112,android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Bitmap expectedPixels=android.graphics.Bitmap.createBitmap(
+                    180,112,android.graphics.Bitmap.Config.ARGB_8888);
+            try{
+                actual.setBounds(0,0,180,112);expected.setBounds(0,0,180,112);
+                actual.draw(new android.graphics.Canvas(actualPixels));
+                expected.draw(new android.graphics.Canvas(expectedPixels));
+                assertTrue("Postcard artwork must match its milestone scene",actualPixels.sameAs(expectedPixels));
+            }finally{actualPixels.recycle();expectedPixels.recycle();}
+        });
+    }
+
+    public void testPostcardArtworkOrderPreservesLocksAndNamedActions() throws Throwable {
+        launch();
+        LinearLayout gallery=activity.findViewById(R.id.adventure_gallery);
+        for(int i=0;i<4;i++){
+            assertFalse(gallery.getChildAt(i).isActivated());
+            assertEquals(View.GONE,gallery.getChildAt(i).findViewById(R.id.adventure_postcard_art).getVisibility());
+        }
+        for(int i=0;i<14;i++)record(friend,LocalDate.parse(day).minusDays(i).toString(),"done","");
+        refresh();
+        expand(R.id.adventure_gallery_details,R.id.adventure_gallery_toggle);
+        gallery=activity.findViewById(R.id.adventure_gallery);
+        int[] scenes={R.drawable.bg_home_clouds,R.drawable.scene_garden,R.drawable.scene_study,R.drawable.scene_bedroom};
+        for(int i=0;i<scenes.length;i++){
+            View card=gallery.getChildAt(i);
+            assertTrue(card.isActivated());
+            assertEquals(View.VISIBLE,card.findViewById(R.id.adventure_postcard_art).getVisibility());
+            android.widget.Button open=card.findViewById(R.id.adventure_postcard_open);
+            CharSequence title=((android.widget.TextView)card.findViewById(R.id.adventure_postcard_title)).getText();
+            assertEquals(activity.getString(R.string.adventure_postcard_action_label,title,open.getText()),
+                    open.getContentDescription());
+            assertPostcardScene(card.findViewById(R.id.adventure_postcard_scene),scenes[i]);
+            runTestOnUiThread(open::performClick);
+            assertTrue(activity.prompt.isShowing());
+            assertPostcardScene(activity.prompt.findViewById(R.id.adventure_postcard_scene),scenes[i]);
+            confirm();
+        }
+    }
+
+    public void testCloudArtworkResolvesOriginalLightAndNightColors() {
+        int[] modes={android.content.res.Configuration.UI_MODE_NIGHT_NO,
+                android.content.res.Configuration.UI_MODE_NIGHT_YES};
+        int[] colors={0xFFDFC8EE,0xFF54405F};
+        for(int i=0;i<modes.length;i++){
+            android.content.res.Configuration configuration=new android.content.res.Configuration(
+                    getInstrumentation().getTargetContext().getResources().getConfiguration());
+            configuration.uiMode=(configuration.uiMode&~android.content.res.Configuration.UI_MODE_NIGHT_MASK)|modes[i];
+            android.content.Context context=getInstrumentation().getTargetContext().createConfigurationContext(configuration);
+            assertEquals(colors[i],context.getColor(R.color.reference_cloud));
+            assertNotNull(context.getDrawable(R.drawable.bg_home_clouds));
+        }
+    }
+
     public void testLifetimePostcardsAndRouteProgressRecalculateAfterDeletion() throws Throwable {
         adventures.choose(friend,7,LocalDate.parse(day).minusDays(2).toString());
         for(int i=0;i<14;i++)reviewed(friend,LocalDate.parse(day).minusDays(i).toString(),
