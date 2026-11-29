@@ -1,6 +1,5 @@
 <resources>
     <item type="id" name="nav_shop"/>
-    <item type="id" name="shop_history"/>
     <string name="shop_title">상점</string>
     <string name="shop_filters_open">필터</string>
     <string name="shop_filters_close">필터 접기</string>
@@ -27,14 +26,14 @@
     <string name="shop_empty">조건에 맞는 소품이 없어요. 테마·부위·소장 조건을 바꿔 보세요.</string>
     <string name="shop_select_item">소품을 선택해 주세요</string>
     <string name="shop_action_item">%1$s · %2$s</string>
-    <string name="shop_history_title">코인·구매 내역</string>
-    <string name="shop_history_failed">내역을 불러오지 못했어요. 다시 열어 주세요.</string>
-    <string name="shop_history_opening">기록 시작 시 잔액</string>
-    <string name="shop_history_opening_balance">잔액 %1$d 코인</string>
-    <string name="shop_history_unknown_date">이전 기록 · 시각 없음</string>
-    <string name="shop_history_starter">첫 데모 코인</string>
+    <string name="shop_history_title">코인 내역</string>
+    <string name="shop_history_failed">코인 내역을 불러오지 못했어요. 다시 눌러 주세요.</string>
+    <string name="shop_history_opening">이전 잔액</string>
+    <string name="shop_history_opening_balance">기록 시작 잔액 %1$d 코인</string>
+    <string name="shop_history_unknown_date">이전 거래 날짜는 기록되어 있지 않아요</string>
+    <string name="shop_history_starter">처음 시작한 선물</string>
     <string name="shop_history_purchase">%1$s 구매</string>
-    <string name="shop_history_quest">%1$s · 오늘의 시도 보상</string>
+    <string name="shop_history_quest">%1$s 오늘 퀘스트 보상</string>
     <string name="shop_history_change">%1$+d 코인 · 잔액 %2$d</string>
     <string name="shop_purchase_failed">구매를 저장하지 못했어요. 코인은 차감되지 않았어요. 다시 눌러 주세요.</string>
     <string name="shop_account_changed">계정이나 저장소가 바뀌었어요. 상점을 다시 열어 주세요.</string>

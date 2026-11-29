@@ -79,10 +79,7 @@ public final class ShopActivity extends FeatureActivity {
         header.findViewById(R.id.collection_clear).setOnClickListener(v->changeCollectionTarget(null));
         header.findViewById(R.id.collection_reveal).setOnClickListener(v->revealCollectionTarget());
         header.findViewById(R.id.collection_earn).setOnClickListener(v->openCollectionQuest());
-        Button history=new Button(this,null,0,R.style.SecondaryButton);
-        history.setId(R.id.shop_history);history.setText(R.string.shop_history_title);
-        ((LinearLayout)header).addView(history,2);
-        history.setOnClickListener(v->showHistory());
+        header.findViewById(R.id.shop_history).setOnClickListener(v->showHistory());
         header.findViewById(R.id.collection_wishlist_toggle).setOnClickListener(v->{
             collectionWishlistOpen=!collectionWishlistOpen;renderCollection();
         });
@@ -127,6 +124,7 @@ public final class ShopActivity extends FeatureActivity {
             if(index>=0&&index<visibleItems.size()){selected=visibleItems.get(index);refresh();}
         });
         renderCategories();refresh();
+        if(state!=null&&state.getBoolean("history_open"))showHistory();
     }
 
     void bindFilter(int id,int entries,int selection,boolean themes){
@@ -286,27 +284,33 @@ public final class ShopActivity extends FeatureActivity {
             public boolean areAllItemsEnabled(){return false;}
             public boolean isEnabled(int position){return false;}
             public View getView(int position,View recycled,ViewGroup parent){
-                View row=recycled==null?getLayoutInflater().inflate(android.R.layout.simple_list_item_2,parent,false):recycled;
+                View row=recycled==null?getLayoutInflater().inflate(R.layout.row_shop_history,parent,false):recycled;
                 CoinLedger.Entry entry=getItem(position);row.setTag(entry.eventKey);
-                String source="purchase".equals(entry.source)?
-                        getString(R.string.shop_history_purchase,CharacterCatalog.itemName(entry.itemId)):
-                        "quest".equals(entry.source)?getString(R.string.shop_history_quest,entry.day):
-                        getString("starter".equals(entry.source)?R.string.shop_history_starter:R.string.shop_history_opening);
-                ((TextView)row.findViewById(android.R.id.text1)).setText(source);
-                TextView detail=row.findViewById(android.R.id.text2);detail.setSingleLine(false);
-                String amount="opening".equals(entry.source)?getString(R.string.shop_history_opening_balance,entry.balance):
-                        getString(R.string.shop_history_change,entry.amount,entry.balance);
-                String date=entry.createdAt==null?getString(R.string.shop_history_unknown_date):
-                        new SimpleDateFormat("yyyy년 M월 d일 a h:mm",Locale.KOREAN).format(new Date(entry.createdAt));
-                detail.setText(getString(R.string.shop_history_detail,amount,date));
+                ((TextView)row.findViewById(android.R.id.text1)).setText(historySource(entry));
+                ((TextView)row.findViewById(android.R.id.text2)).setText(
+                        "opening".equals(entry.source)?getString(R.string.shop_history_opening_balance,entry.balance):
+                                getString(R.string.shop_history_change,entry.amount,entry.balance));
+                ((TextView)row.findViewById(R.id.shop_history_date)).setText(entry.createdAt==null?
+                        getString(R.string.shop_history_unknown_date):
+                        new SimpleDateFormat("yyyy년 M월 d일 a h:mm",Locale.KOREAN).format(new Date(entry.createdAt)));
                 return row;
             }
         });
         historyDialog=new AlertDialog.Builder(this).setTitle(R.string.shop_history_title)
-                .setMessage(R.string.shop_history_notice).setView(history)
-                .setPositiveButton(android.R.string.ok,null).show();
+                .setMessage(R.string.shop_history_notice).setView(history).setPositiveButton(android.R.string.ok,null).create();
+        historyDialog.show();
     }
 
+
+    String historySource(CoinLedger.Entry entry){
+        switch(entry.source){
+            case "purchase":return getString(R.string.shop_history_purchase,CharacterCatalog.itemName(entry.itemId));
+            case "quest":return getString(R.string.shop_history_quest,java.time.LocalDate.parse(entry.day)
+                    .format(java.time.format.DateTimeFormatter.ofPattern("M월 d일",Locale.KOREAN)));
+            case "starter":return getString(R.string.shop_history_starter);
+            default:return getString(R.string.shop_history_opening);
+        }
+    }
 
     void openCollectionTheme(int index,boolean missing){
         theme=index;category=0;ownership=missing?2:0;
@@ -443,6 +447,7 @@ public final class ShopActivity extends FeatureActivity {
         state.putBoolean("collection_album_open",collectionAlbumOpen);
         state.putBoolean("wishlist_open",collectionWishlistOpen);
         state.putBoolean("filters_open",filtersOpen);
+        state.putBoolean("history_open",historyDialog!=null&&historyDialog.isShowing());
         super.onSaveInstanceState(state);
     }
     @Override protected void onDestroy(){

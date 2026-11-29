@@ -13,6 +13,8 @@
         <Button android:id="@+id/collection_earn" style="@style/SecondaryButton"
             android:layout_width="0dp" android:layout_weight="1" android:text="@string/collection_earn"
             android:layout_marginEnd="8dp"/>
+        <Button android:id="@+id/shop_history" style="@style/SecondaryButton"
+            android:layout_width="0dp" android:layout_weight="1" android:text="@string/shop_history_title"/>
     </LinearLayout>
     <TextView android:id="@+id/collection_earn_notice" style="@style/SecondaryText"
         android:text="@string/collection_earn_notice" android:visibility="gone"/>
