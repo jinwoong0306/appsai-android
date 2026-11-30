@@ -25,6 +25,10 @@ public class MainActivity extends Activity {
     private String openedDatabase;
     private boolean resumed;
     private long displayedMessageId;
+    private long replyCheckInId;
+    private long pendingUsageFriend;
+    private long pendingUsageGeneration;
+    private String pendingUsageAccount, pendingUsagePackage;
     SQLiteDatabase db; LinearLayout root, body; int friendId; String friendName; boolean showingHome, showingApps;
     final List<ResolveInfo> allApps=new ArrayList<>(), visibleApps=new ArrayList<>();
     final Map<String,String> appNames=new HashMap<>();
@@ -39,7 +43,7 @@ public class MainActivity extends Activity {
         if(showingHome)renderHomeFriends();
         else if(!showingApps&&!showingCharacter)refreshChat();
     };
-    AlertDialog consentDialog;
+    AlertDialog consentDialog,chatOptions;
     final String[] personalities={"다정한 친구","장난기 많은 친구","차분한 친구"};
     @Override public void onCreate(Bundle b){
         setTheme(R.style.AppTheme);super.onCreate(b);
@@ -57,6 +61,11 @@ public class MainActivity extends Activity {
             character=b.getString("character","chat");hat=b.getString("hat","none");
             face=b.getString("face","none");prop=b.getString("prop","none");
             personality=b.getInt("personality");accessoryTab=b.getInt("accessory_tab");
+            pendingUsageFriend=b.getLong("pending_usage_friend");
+            pendingUsageGeneration=b.getInt("pending_usage_process")==android.os.Process.myPid()
+                    ?b.getLong("pending_usage_generation"):kr.example.haliltalk.auth.AccountSession.generation();
+            pendingUsageAccount=b.getString("pending_usage_account");
+            pendingUsagePackage=b.getString("pending_usage_package");
         }
         String page=b==null?"home":b.getString("page","home");
         if(page.equals("character"))configureCharacter();
@@ -65,7 +74,9 @@ public class MainActivity extends Activity {
         }else if(page.equals("chat")){
             chat(b.getInt("friend_id"),b.getString("friend_name"));
             ((EditText)findViewById(R.id.message_input)).setText(b.getString("draft",""));
-        }else if(b==null&&"new_friend".equals(getIntent().getStringExtra("destination")))startNewFriend();
+            if(b.getLong("reply_checkin",0)>0)selectCheckIn(b.getLong("reply_checkin"));
+        }else if(b==null&&openUsageNotification(getIntent())){}
+        else if(b==null&&"new_friend".equals(getIntent().getStringExtra("destination")))startNewFriend();
         else if(b==null&&"apps".equals(getIntent().getStringExtra("destination")))apps();
         else home();
         showWelcomeIfNeeded();
@@ -75,8 +86,6 @@ public class MainActivity extends Activity {
         super.setContentView(layout);
         View content=((ViewGroup)findViewById(android.R.id.content)).getChildAt(0);
         AdaptiveLayout.bind(content,findViewById(R.id.bottom_navigation));
-        View help=findViewById(R.id.chat_help);
-        if(help!=null)help.setOnClickListener(v->HelpGuide.show(this,"chat"));
     }
     @Override protected void onSaveInstanceState(Bundle state){
         if(db==null){super.onSaveInstanceState(state);return;}
@@ -86,10 +95,16 @@ public class MainActivity extends Activity {
         state.putString("query",query);state.putString("nickname",nickname);
         state.putString("character",character);state.putString("hat",hat);state.putString("face",face);state.putString("prop",prop);
         state.putInt("personality",personality);state.putInt("accessory_tab",accessoryTab);
+        state.putLong("pending_usage_friend",pendingUsageFriend);
+        state.putLong("pending_usage_generation",pendingUsageGeneration);
+        state.putInt("pending_usage_process",android.os.Process.myPid());
+        state.putString("pending_usage_account",pendingUsageAccount);
+        state.putString("pending_usage_package",pendingUsagePackage);
         if(showingApps)state.putString("query",((EditText)findViewById(R.id.app_search)).getText().toString());
         else if(!showingHome&&!showingCharacter){
             state.putInt("friend_id",friendId);state.putString("friend_name",friendName);
             state.putString("draft",((EditText)findViewById(R.id.message_input)).getText().toString());
+            state.putLong("reply_checkin",replyCheckInId);
         }
         super.onSaveInstanceState(state);
     }
@@ -302,6 +317,10 @@ public class MainActivity extends Activity {
     void startNewFriend(){selectedPackage="";selectedLabel="";query="";apps();}
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);setIntent(intent);
+        if(db==null||!db.isOpen())return;
+        if(!openedDatabase.equals(kr.example.haliltalk.auth.AccountSession.databaseName(this))
+                ||!kr.example.haliltalk.auth.AccountSession.isEntered(this)){requireSession();return;}
+        if(openUsageNotification(intent))return;
         String destination=intent.getStringExtra("destination");
         if("new_friend".equals(destination))startNewFriend();
         else if("apps".equals(destination))apps();
@@ -408,6 +427,24 @@ public class MainActivity extends Activity {
         }finally{db.endTransaction();}
         ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
         chat(id,name);
+        pendingUsageFriend=id;pendingUsageAccount=openedDatabase;pendingUsagePackage=selectedPackage;
+        pendingUsageGeneration=kr.example.haliltalk.auth.AccountSession.generation();
+        if(resumed)openUsageOnboarding();
+    }
+    private void openUsageOnboarding(){
+        if(pendingUsageFriend<=0)return;
+        long id=pendingUsageFriend;pendingUsageFriend=0;
+        if(!kr.example.haliltalk.auth.AccountSession.isEntered(this)
+                ||pendingUsageGeneration!=kr.example.haliltalk.auth.AccountSession.generation()
+                ||!openedDatabase.equals(pendingUsageAccount)
+                ||!openedDatabase.equals(kr.example.haliltalk.auth.AccountSession.databaseName(this)))return;
+        try(Cursor row=db.rawQuery("SELECT id FROM friends WHERE id=? AND package=?",
+                new String[]{Long.toString(id),pendingUsagePackage})){
+            if(!row.moveToFirst())return;
+        }
+        startActivity(new Intent(this,UsageThresholdActivity.class).putExtra("friend_id",id)
+                .putExtra(UsageThresholdActivity.ONBOARDING,true)
+                .putExtra(UsageThresholdActivity.ACCOUNT,openedDatabase));
     }
     void showAppearance(CharacterView view,int id){
         try(Cursor cursor=db.rawQuery("SELECT character,hat,face,body,back,prop FROM appearance WHERE friend=?",new String[]{""+id})){
@@ -439,26 +476,172 @@ public class MainActivity extends Activity {
                 .setPositiveButton("닫기",null).show();
     }
     void chat(int id,String name){
+        kr.example.haliltalk.data.UsageGoalConversationStore.ensureSchema(db);
+        replyCheckInId=0;
         friendId=id;friendName=name;showingHome=false;showingApps=false;showingCharacter=false;setContentView(R.layout.screen_chat);
         ((TextView)findViewById(R.id.chat_title)).setText(name);
         showAppearance(findViewById(R.id.chat_character),id);
-        try(Cursor person=db.rawQuery("SELECT personality FROM friends WHERE id=?",new String[]{""+id})){
-            if(person.moveToFirst())((TextView)findViewById(R.id.chat_personality)).setText(person.getString(0));
-        }
         findViewById(R.id.back_home).setOnClickListener(v->home());
+        findViewById(R.id.chat_more).setOnClickListener(v->showChatOptions(id));
         findViewById(R.id.check_usage).setOnClickListener(v->usage());
         findViewById(R.id.open_goals).setOnClickListener(v->startActivity(
                 new Intent(this,GoalsActivity.class).putExtra("friend_id",id)));
-        findViewById(R.id.ai_notice).setOnClickListener(v->showAiConsent(null));
+        findViewById(R.id.checkin_reply_clear).setOnClickListener(v->clearCheckIn());
+        View help=findViewById(R.id.chat_help);
+        if(help!=null)help.setOnClickListener(v->HelpGuide.show(this,"chat"));
+        bindGoalReply(R.id.checkin_done);
+        bindGoalReply(R.id.checkin_more);
+        bindGoalReply(R.id.checkin_leisure);
+        bindGoalReply(R.id.checkin_mute);
+        bindGoalReply(R.id.checkin_goal_confirm);
+        bindGoalReply(R.id.checkin_goal_cancel);
+        bindGoalReply(R.id.checkin_finished);
+        bindGoalReply(R.id.checkin_not_yet);
         findViewById(R.id.retry_message).setOnClickListener(v->withAiConsent(()->chatController.retry(id)));
         findViewById(R.id.cancel_request).setOnClickListener(v->chatController.cancelFailed(id));
         EditText input=findViewById(R.id.message_input);
+        ScrollView scroll=findViewById(R.id.chat_scroll);
+        scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            int oldHeight=ob-ot;
+            if(oldHeight>0 && oldHeight!=b-t && scroll.getScrollY()+oldHeight>=scroll.getChildAt(0).getHeight()-dp(2))
+                scroll.post(()->scroll.scrollTo(0,scroll.getChildAt(0).getHeight()));
+        });
+        input.setOnEditorActionListener((v,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_SEND)return false;
+            View send=findViewById(R.id.send_message);
+            if(send.isEnabled())send.performClick();
+            return true;
+        });
         findViewById(R.id.send_message).setOnClickListener(v->{
             String message=input.getText().toString().trim();if(message.isEmpty())return;
             if(message.length()>ChatController.MAX_MESSAGE_CHARS){input.setError(getString(R.string.ai_message_too_long));return;}
-            withAiConsent(()->{if(chatController.send(id,message)){input.setText("");refreshChat();}});
+            long target=replyCheckInId;
+            if(chatController.openRequest(id)==null&&replyToUsageGoal(message,target)){
+                input.setText("");clearCheckIn();refreshChat();return;
+            }
+            withAiConsent(()->{
+                boolean sent=target==0?chatController.send(id,message):chatController.send(id,message,target);
+                if(sent){input.setText("");clearCheckIn();refreshChat();}
+            });
         });
         refreshChat();
+    }
+    private void clearCheckIn(){
+        replyCheckInId=0;
+        findViewById(R.id.checkin_reply_bar).setVisibility(View.GONE);
+        renderGoalReplies();
+    }
+    private void selectCheckIn(long id){
+        try(Cursor row=db.rawQuery("SELECT m.content FROM messages m WHERE m.id=? AND m.friend=? AND m.is_user=0"
+                +" AND (EXISTS(SELECT 1 FROM usage_checkins u WHERE u.message=m.id AND u.friend=m.friend)"
+                +" OR EXISTS(SELECT 1 FROM usage_followups u WHERE u.message=m.id AND u.friend=m.friend))",
+                new String[]{Long.toString(id),Integer.toString(friendId)})){
+            if(!row.moveToFirst()){clearCheckIn();return;}
+            replyCheckInId=id;
+            ((TextView)findViewById(R.id.checkin_reply_hint)).setText(getString(R.string.checkin_reply_hint,row.getString(0)));
+            findViewById(R.id.checkin_reply_bar).setVisibility(View.VISIBLE);
+            renderGoalReplies();
+        }
+    }
+    private boolean usageGoalEnabled(){
+        if(db==null||!db.isOpen()||openedDatabase==null
+                ||!kr.example.haliltalk.auth.AccountSession.isEntered(this)
+                ||!openedDatabase.equals(kr.example.haliltalk.auth.AccountSession.databaseName(this)))return false;
+        try(Cursor row=db.rawQuery("SELECT package FROM friends WHERE id=?",new String[]{""+friendId})){
+            return row.moveToFirst()&&UsageThresholdNotifications.configuredMinutes(this,friendId,row.getString(0))>0;
+        }
+    }
+    private boolean replyToUsageGoal(String message,long target){
+        return new kr.example.haliltalk.data.UsageGoalConversationStore(db).reply(friendId,
+                java.time.LocalDate.now().toString(),target,message,System.currentTimeMillis(),usageGoalEnabled());
+    }
+    private void bindGoalReply(int viewId){
+        findViewById(viewId).setOnClickListener(v->{
+            Object source=v.getTag();
+            if(!v.isShown()||!(source instanceof Long)||chatController.openRequest(friendId)!=null)return;
+            if(replyToUsageGoal(((TextView)v).getText().toString(),(Long)source)){
+                clearCheckIn();refreshChat();chatController.refreshLocalHistory();
+            }else renderGoalReplies();
+        });
+    }
+    private void showGoalReply(int viewId,String text,long source){
+        TextView reply=findViewById(viewId);
+        reply.setText(text);reply.setTag(source);reply.setVisibility(View.VISIBLE);
+    }
+    private void renderGoalReplies(){
+        View quick=findViewById(R.id.checkin_quick_replies);
+        if(quick==null)return;
+        View confirm=findViewById(R.id.checkin_goal_replies);
+        View outcome=findViewById(R.id.checkin_outcome_replies);
+        quick.setVisibility(View.GONE);confirm.setVisibility(View.GONE);outcome.setVisibility(View.GONE);
+        for(int id:new int[]{R.id.checkin_done,R.id.checkin_more,R.id.checkin_leisure,R.id.checkin_mute}){
+            findViewById(id).setVisibility(View.GONE);findViewById(id).setTag(null);
+        }
+        kr.example.haliltalk.data.UsageGoalConversationStore.State state=activeUsageGoal();
+        if(state==null)return;
+        String pkg;
+        try(Cursor friend=db.rawQuery("SELECT package FROM friends WHERE id=?",new String[]{""+friendId})){
+            if(!friend.moveToFirst())return;
+            pkg=friend.getString(0);
+        }
+        if("initial".equals(state.stage)){
+            quick.setVisibility(View.VISIBLE);
+            showGoalReply(R.id.checkin_done,kr.example.haliltalk.data.UsageConversationCopy.done(pkg),state.checkInMessage);
+            showGoalReply(R.id.checkin_more,kr.example.haliltalk.data.UsageConversationCopy.more(pkg),state.checkInMessage);
+            String leisure=kr.example.haliltalk.data.UsageConversationCopy.leisure(pkg);
+            if(!leisure.isEmpty())showGoalReply(R.id.checkin_leisure,leisure,state.checkInMessage);
+            showGoalReply(R.id.checkin_mute,kr.example.haliltalk.data.UsageConversationCopy.mute(),state.checkInMessage);
+        }else if("choose_duration".equals(state.stage)||"asking".equals(state.stage)){
+            quick.setVisibility(View.VISIBLE);
+            showGoalReply(R.id.checkin_done,getString(R.string.checkin_five_more),state.checkInMessage);
+            showGoalReply(R.id.checkin_more,getString(R.string.checkin_ten_more),state.checkInMessage);
+            showGoalReply(R.id.checkin_mute,kr.example.haliltalk.data.UsageConversationCopy.mute(),state.checkInMessage);
+        }else if("extension_set".equals(state.stage)||"extension_followup".equals(state.stage)){
+            quick.setVisibility(View.VISIBLE);
+            if("extension_followup".equals(state.stage))
+                showGoalReply(R.id.checkin_done,kr.example.haliltalk.data.UsageConversationCopy.done(pkg),state.checkInMessage);
+            showGoalReply(R.id.checkin_mute,kr.example.haliltalk.data.UsageConversationCopy.mute(),state.checkInMessage);
+        }else if("proposed".equals(state.stage)){
+            confirm.setVisibility(View.VISIBLE);
+            ((TextView)findViewById(R.id.checkin_goal_preview)).setText(getString(R.string.checkin_goal_preview,state.goal));
+            findViewById(R.id.checkin_goal_confirm).setTag(state.checkInMessage);
+            findViewById(R.id.checkin_goal_cancel).setTag(state.checkInMessage);
+        }else if("followup".equals(state.stage)){
+            outcome.setVisibility(View.VISIBLE);
+            findViewById(R.id.checkin_finished).setTag(state.checkInMessage);
+            findViewById(R.id.checkin_not_yet).setTag(state.checkInMessage);
+        }
+    }
+    private kr.example.haliltalk.data.UsageGoalConversationStore.State activeUsageGoal(){
+        if(!usageGoalEnabled()||chatController.openRequest(friendId)!=null)return null;
+        kr.example.haliltalk.data.UsageGoalConversationStore.State state=
+                new kr.example.haliltalk.data.UsageGoalConversationStore(db).state(friendId,
+                        java.time.LocalDate.now().toString(),replyCheckInId);
+        if(state==null||"closed".equals(state.stage)||"confirmed".equals(state.stage))return null;
+        if(("initial".equals(state.stage)||"followup".equals(state.stage)
+                ||"extension_followup".equals(state.stage))&&replyCheckInId==0){
+            try(Cursor latest=db.rawQuery("SELECT id FROM messages WHERE friend=? ORDER BY id DESC LIMIT 1",
+                    new String[]{""+friendId})){
+                if(!latest.moveToFirst()||latest.getLong(0)!=state.checkInMessage)return null;
+            }
+        }
+        return state;
+    }
+    private void showChatOptions(int id){
+        View menu=getLayoutInflater().inflate(R.layout.dialog_chat_options,null);
+        try(Cursor person=db.rawQuery("SELECT personality FROM friends WHERE id=?",new String[]{""+id})){
+            if(person.moveToFirst())((TextView)menu.findViewById(R.id.chat_personality)).setText(person.getString(0));
+        }
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.chat_more).setView(menu)
+                .setNegativeButton(android.R.string.cancel,null).create();
+        menu.findViewById(R.id.check_usage).setOnClickListener(v->{dialog.dismiss();usage();});
+        menu.findViewById(R.id.open_usage_alert).setOnClickListener(v->{dialog.dismiss();startActivity(
+                new Intent(this,UsageThresholdActivity.class).putExtra("friend_id",(long)id));});
+        menu.findViewById(R.id.open_goals).setOnClickListener(v->{dialog.dismiss();startActivity(
+                new Intent(this,GoalsActivity.class).putExtra("friend_id",id));});
+        menu.findViewById(R.id.ai_notice).setOnClickListener(v->{dialog.dismiss();showAiConsent(null);});
+        menu.findViewById(R.id.chat_help).setOnClickListener(v->{dialog.dismiss();HelpGuide.show(this,"chat");});
+        chatOptions=dialog;dialog.show();
     }
     void withAiConsent(Runnable action){
         if(!chatController.isConfigured()){refreshChat();return;}
@@ -479,32 +662,48 @@ public class MainActivity extends Activity {
     }
     void refreshChat(){
         LinearLayout messages=findViewById(R.id.message_list);if(messages==null)return;
+        ScrollView scroll=findViewById(R.id.chat_scroll);
+        boolean atLatest=!scroll.canScrollVertically(1);
         messages.removeAllViews();
         displayedMessageId=0;
         try(Cursor c=db.rawQuery("SELECT m.content,m.is_user,"
-                +"EXISTS(SELECT 1 FROM chat_requests r WHERE r.reply_message=m.id AND r.state='complete'),m.id"
+                +"EXISTS(SELECT 1 FROM chat_requests r WHERE r.reply_message=m.id AND r.state='complete'),m.id,"
+                +"(EXISTS(SELECT 1 FROM usage_checkins u WHERE u.message=m.id AND u.friend=m.friend)"
+                +" OR EXISTS(SELECT 1 FROM usage_followups u WHERE u.message=m.id AND u.friend=m.friend)),"
+                +"EXISTS(SELECT 1 FROM usage_goal_messages g WHERE g.message=m.id),m.created"
                 +" FROM messages m WHERE m.friend=? ORDER BY m.id",new String[]{""+friendId})){
             while(c.moveToNext()){
-                addMessage(messages,c.getString(0),c.getInt(1)==1,
-                        c.getInt(2)==1?friendName:friendName+getString(R.string.ai_local_history));
+                boolean checkIn=c.getInt(4)==1;
+                TextView bubble=addMessage(messages,c.getString(0),c.getInt(1)==1,
+                        c.getInt(2)==1||checkIn||c.getInt(5)==1?friendName:friendName+getString(R.string.ai_local_history),
+                        c.getLong(6));
+                if(checkIn){
+                    long id=c.getLong(3);
+                    bubble.setContentDescription(getString(R.string.checkin_bubble_action,bubble.getText()));
+                    bubble.setOnClickListener(v->selectCheckIn(id));
+                }
                 displayedMessageId=c.getLong(3);
             }
         }
         ChatController.Request request=chatController.openRequest(friendId);
         boolean pending=request!=null&&request.state.equals("pending");
         boolean failed=request!=null&&request.state.equals("failed");
-        int status=!chatController.isConfigured()?R.string.ai_not_configured:pending?R.string.ai_loading:
-                failed?("interrupted".equals(request.error)?R.string.ai_interrupted:
+        int status=failed?("interrupted".equals(request.error)?R.string.ai_interrupted:
+                        "quota".equals(request.error)?R.string.ai_quota:
+                        "configuration".equals(request.error)?R.string.ai_rollout_blocked:
                         "timeout".equals(request.error)?R.string.ai_timeout:R.string.ai_failed):
-                chatController.hasConsent()?R.string.ai_ready:R.string.ai_consent_needed;
-        ((TextView)findViewById(R.id.ai_status)).setText(status);
+                !pending&&!chatController.isConfigured()?R.string.ai_not_configured:0;
+        TextView statusView=findViewById(R.id.ai_status);
+        if(status!=0)statusView.setText(status);
+        statusView.setVisibility(status==0?View.GONE:View.VISIBLE);
         findViewById(R.id.ai_progress).setVisibility(pending?View.VISIBLE:View.GONE);
         findViewById(R.id.retry_message).setVisibility(failed?View.VISIBLE:View.GONE);
         findViewById(R.id.retry_message).setEnabled(chatController.isConfigured());
         findViewById(R.id.cancel_request).setVisibility(failed?View.VISIBLE:View.GONE);
-        findViewById(R.id.send_message).setEnabled(request==null&&chatController.isConfigured());
-        ScrollView scroll=findViewById(R.id.chat_scroll);
-        scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+        boolean localReply=activeUsageGoal()!=null;
+        findViewById(R.id.send_message).setEnabled(request==null&&(chatController.isConfigured()||localReply));
+        renderGoalReplies();
+        if(atLatest)scroll.post(()->scroll.scrollTo(0,scroll.getChildAt(0).getHeight()));
         markVisibleChatRead();
     }
     private void markVisibleChatRead(){
@@ -522,20 +721,29 @@ public class MainActivity extends Activity {
                     ||!getWindow().getDecorView().hasWindowFocus()||!messages.isShown()
                     ||messages.getWidth()==0||messages.getHeight()==0||boundary==0||!db.isOpen())return;
             try{new kr.example.haliltalk.data.MessageReadStore(db).markReadThrough(shownFriend,boundary);}
-            catch(SQLiteException error){((TextView)findViewById(R.id.ai_status)).setText(R.string.read_state_failed);}
+            catch(SQLiteException error){TextView status=findViewById(R.id.ai_status);
+                status.setText(R.string.read_state_failed);status.setVisibility(View.VISIBLE);}
             }
         });
         messages.requestLayout();
     }
-    void addMessage(LinearLayout parent,String message,boolean user,String name){
-        android.widget.FrameLayout row=(android.widget.FrameLayout)getLayoutInflater().inflate(R.layout.row_message,parent,false);
-        TextView bubble=row.findViewById(R.id.message_text);bubble.setText(getString(R.string.message_format,user?getString(R.string.message_sender_me):name,message));
+    TextView addMessage(LinearLayout parent,String message,boolean user,String name,long created){
+        LinearLayout row=(LinearLayout)getLayoutInflater().inflate(R.layout.row_message,parent,false);
+        row.setGravity(user?Gravity.END:Gravity.START);
+        TextView sender=row.findViewById(R.id.message_sender);
+        sender.setVisibility(user?View.GONE:View.VISIBLE);
+        if(!user)sender.setText(name);
+        TextView bubble=row.findViewById(R.id.message_text);
+        bubble.setText(message);
+        TextView timestamp=row.findViewById(R.id.message_time);
+        if(created>0)timestamp.setText(homeMessageTime(created));
+        else timestamp.setVisibility(View.GONE);
+        if(user)bubble.setContentDescription(getString(R.string.chat_own_message,message));
         bubble.setBackgroundResource(user?R.drawable.bg_own_bubble:R.drawable.bg_bubble);
         bubble.setTextColor(getColor(user?R.color.on_primary:R.color.ink));
-        android.widget.FrameLayout.LayoutParams params=(android.widget.FrameLayout.LayoutParams)bubble.getLayoutParams();
-        params.gravity=user?Gravity.END:Gravity.START;
         bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels-dp(80));
         parent.addView(row);
+        return bubble;
     }
     @Override public void onBackPressed(){if(showingHome) super.onBackPressed(); else if(showingCharacter)apps();else home();}
     @Override protected void onStart(){
@@ -544,21 +752,39 @@ public class MainActivity extends Activity {
                 ||!openedDatabase.equals(kr.example.haliltalk.auth.AccountSession.databaseName(this))){
             requireSession();return;
         }
+        UsageThresholdNotifications.reschedule(this);
         if(showingHome)home();
         else if(showingCharacter)renderChoices();
         else if(!showingApps&&!showingCharacter)showAppearance(findViewById(R.id.chat_character),friendId);
         chatController.addListener(chatChanged);chatChanged.run();
     }
+    private boolean openUsageNotification(Intent intent){
+        if(!"usage_chat".equals(intent.getStringExtra("destination")))return false;
+        if(!kr.example.haliltalk.auth.AccountSession.isEntered(this)
+                ||!kr.example.haliltalk.auth.AccountSession.databaseName(this).equals(
+                        intent.getStringExtra(UsageThresholdNotifications.ACCOUNT)))return false;
+        try(Cursor row=db.rawQuery("SELECT id,name FROM friends WHERE id=? AND package=?",
+                new String[]{Long.toString(intent.getLongExtra("friend_id",0)),
+                        intent.getStringExtra(UsageThresholdNotifications.PACKAGE)})){
+            if(!row.moveToFirst())return false;
+            if(friendId!=row.getInt(0)||findViewById(R.id.message_input)==null)
+                chat(row.getInt(0),row.getString(1));
+            else refreshChat(); // Don't erase a draft in the already-open room.
+            if(intent.hasExtra("usage_message_id"))selectCheckIn(intent.getLongExtra("usage_message_id",0));
+            return true;
+        }
+    }
     private void requireSession(){
         startActivity(new Intent(this,LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));finish();
     }
-    @Override protected void onResume(){super.onResume();resumed=true;markVisibleChatRead();}
+    @Override protected void onResume(){super.onResume();resumed=true;markVisibleChatRead();openUsageOnboarding();}
     @Override protected void onPause(){resumed=false;super.onPause();}
     @Override protected void onStop(){if(chatController!=null)chatController.removeListener(chatChanged);super.onStop();}
     @Override protected void onDestroy(){
         if(personalityDialog!=null)personalityDialog.dismiss();
         if(consentDialog!=null)consentDialog.dismiss();
+        if(chatOptions!=null)chatOptions.dismiss();
         if(db!=null)db.close();super.onDestroy();
     }
 }

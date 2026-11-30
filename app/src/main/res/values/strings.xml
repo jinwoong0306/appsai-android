@@ -51,4 +51,11 @@
     <string name="message_label">메시지</string>
     <string name="message_hint">친구에게 이야기해 보세요</string>
     <string name="send_message">전송</string>
+    <string name="my_app_friends">나의 앱 친구</string>
+    <string name="friend_detail_format">%1$s · 경험치 %2$d</string>
+    <string name="chat_own_message">내 메시지: %1$s</string>
+    <string name="chat_more">채팅방 메뉴</string>
+    <string name="chat_typing_dots" translatable="false">…</string>
+    <string name="ai_quota">무료 크레딧·호출 한도에 도달했어요.\n운영자 확인 뒤 재시도해 주세요.\n자동 유료 전환은 하지 않아요.</string>
+    <string name="ai_rollout_blocked">새 AI 서버의 배포·무료 전용 설정을\n확인해 주세요. 전송을 막았어요.</string>
 </resources>

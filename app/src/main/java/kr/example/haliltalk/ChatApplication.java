@@ -24,6 +24,7 @@ public final class ChatApplication extends Application {
                     AccountSession.beforeTransition(this);
                     accountDatabase = selected;
                     if (AccountSession.isEntered(this)) GoalNotifications.reschedule(this);
+                    if (AccountSession.isEntered(this)) UsageThresholdNotifications.reschedule(this);
                 }
             });
         }
@@ -39,7 +40,14 @@ public final class ChatApplication extends Application {
         return chatController;
     }
 
-    /** Close old account requests and reopen storage for the selected account. */
+    void notifyUsageCheckIn(String account) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            if (chatController != null && account.equals(chatDatabase)
+                    && account.equals(AccountSession.databaseName(this))) chatController.refreshLocalHistory();
+        });
+    }
+
+    /** 계정 전환 때 기존 요청과 DB 연결을 닫고 다음 화면에서 새 계정용으로 만든다. */
     public void resetChat() {
         if (chatController != null) chatController.close();
         chatController = null;
