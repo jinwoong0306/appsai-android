@@ -3,6 +3,7 @@
     <string name="wardrobe_reference_slot_item">%1$s · %2$s</string>
     <string name="wardrobe_reference_inventory">%1$s 소품</string>
     <string name="wardrobe_locked_preview">%1$s · 미리보기만</string>
+    <string name="wardrobe_open_catalog">꾸미기에서 보기</string>
     <string name="wardrobe_reference_owned">보유 %1$d개 · 없음 제외</string>
     <string name="wardrobe_reference_background">배경</string>
     <string name="wardrobe_reference_backgrounds">배경</string>

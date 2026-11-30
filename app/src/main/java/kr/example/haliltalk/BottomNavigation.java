@@ -9,7 +9,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Shared bar and motion for the four top-level destinations. */
+/** Shared bar and motion for the top-level destinations. */
 final class BottomNavigation {
     private static final String EXTRA_TAB = "kr.example.haliltalk.BOTTOM_TAB";
     static final String EXTRA_RETURN_BY_TAB = "kr.example.haliltalk.RETURN_BY_TAB";
@@ -17,8 +17,7 @@ final class BottomNavigation {
     private static final int[][] ITEMS = {
             {R.id.nav_friends, R.string.nav_friends_label, R.drawable.ic_friends},
             {R.id.nav_apps, R.string.nav_apps_label, R.drawable.ic_search},
-            {R.id.nav_customize, R.string.nav_customize_label, R.drawable.ic_customize},
-            {R.id.nav_shop, R.string.shop_title, R.drawable.ic_shop}
+            {R.id.nav_customize, R.string.nav_customize_label, R.drawable.ic_customize}
     };
 
     interface OnDestinationSelected { void select(int destination); }

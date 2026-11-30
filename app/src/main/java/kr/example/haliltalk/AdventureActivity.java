@@ -91,7 +91,7 @@ public final class AdventureActivity extends FeatureActivity {
         findViewById(R.id.adventure_choose).setOnClickListener(v->confirmRoute());
         findViewById(R.id.adventure_reward_claim).setOnClickListener(v->confirmReward());
         findViewById(R.id.adventure_reward_shop).setOnClickListener(v->{
-            if(sameSession())startActivity(new Intent(this,ShopActivity.class).putExtra("friend_id",friend));
+            if(sameSession())startActivity(new Intent(this,CustomizationActivity.class).putExtra("friend_id",friend));
             else error(getString(R.string.adventure_error_session));
         });
         ((Spinner)findViewById(R.id.adventure_friend)).setOnItemSelectedListener(

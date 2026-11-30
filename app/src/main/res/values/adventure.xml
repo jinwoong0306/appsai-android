@@ -148,7 +148,7 @@
     <string name="adventure_reward_no_attempt">해냈어요·조금 했어요 기록 후 받을 수 있어요.</string>
     <string name="adventure_reward_limit">코인 보관 한도에 도달했어요.</string>
     <string name="adventure_reward_claim">코인 %1$d개 받기</string>
-    <string name="adventure_reward_shop">소품 상점 보기</string>
+    <string name="adventure_reward_shop">꾸미기에서 소품 보기</string>
     <string name="adventure_reward_confirm_title">오늘의 코인을 받을까요?</string>
     <string name="adventure_reward_confirm">%1$s과 직접 기록한 오늘의 시도\n날짜: %2$s\n코인 %3$d개를 현재 계정·기기의 지갑에 더해요.\n\n현재 코인 %4$,d개\n모든 친구를 합쳐 오늘 한 번만 받을 수 있어요. 기록 삭제로 다시 지급되지 않아요. 실제 돈이나 XP가 아니에요.</string>
     <string name="adventure_reward_confirm_save">확인하고 받기</string>

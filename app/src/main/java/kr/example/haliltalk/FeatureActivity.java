@@ -56,8 +56,7 @@ public abstract class FeatureActivity extends Activity {
 
     void openSettings() { startActivity(new Intent(this,SettingsActivity.class)); }
     void navigateFeature(int destination) {
-        Intent target=destination==R.id.nav_shop?new Intent(this,ShopActivity.class):
-                destination==R.id.nav_customize?new Intent(this,CustomizationActivity.class):
+        Intent target=destination==R.id.nav_customize?new Intent(this,CustomizationActivity.class):
                 mainIntent(destination==R.id.nav_apps);
         startActivity(BottomNavigation.tabIntent(target));
         BottomNavigation.finishTab(this);

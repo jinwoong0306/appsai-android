@@ -80,6 +80,8 @@ public final class ShopWardrobeFlowTest extends GuestActivityTestCase {
         wardrobe=(CustomizationActivity)getInstrumentation().startActivitySync(intent(CustomizationActivity.class).putExtra("friend_id",friend));
         awaitWindowFocus(wardrobe.getWindow());
         runTestOnUiThread(()->{
+            assertNull(wardrobe.findViewById(R.id.nav_shop));
+            assertTrue(wardrobe.findViewById(R.id.nav_customize).isSelected());
             wardrobe.appearance[0]="video";wardrobe.scene="park";wardrobe.render();
             ViewGroup tabs=wardrobe.findViewById(R.id.wardrobe_tabs);
             assertTrue(tabs.getChildAt(4).performClick());

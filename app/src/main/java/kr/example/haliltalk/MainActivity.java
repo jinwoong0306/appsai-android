@@ -296,8 +296,6 @@ public class MainActivity extends Activity {
             BottomNavigation.fadeBody(this);
         }else if(destination==R.id.nav_customize)
             startActivity(BottomNavigation.tabIntent(new Intent(this,CustomizationActivity.class)));
-        else if(destination==R.id.nav_shop)
-            startActivity(BottomNavigation.tabIntent(new Intent(this,ShopActivity.class)));
     }
     void startNewFriend(){selectedPackage="";selectedLabel="";query="";apps();}
     @Override protected void onNewIntent(Intent intent){
@@ -381,7 +379,8 @@ public class MainActivity extends Activity {
         row.setOnClickListener(v->{
             if(CharacterCatalog.slotFor(id)==null||shopStore.owns(id))action.run();
             else new AlertDialog.Builder(this).setMessage(getString(R.string.shop_locked,label,shopStore.price(id)))
-                    .setPositiveButton(R.string.shop_open,(dialog,which)->startActivity(new Intent(this,ShopActivity.class).putExtra("item_id",id)))
+                    .setPositiveButton(R.string.wardrobe_open_catalog,(dialog,which)->
+                            startActivity(new Intent(this,CustomizationActivity.class).putExtra("item_id",id)))
                     .setNegativeButton(android.R.string.cancel,null).show();
         });
     }
