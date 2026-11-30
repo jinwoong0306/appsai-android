@@ -59,6 +59,17 @@ A visible demo wallet, temporary prices, purchase confirmation and owned/insuffi
 states distinguish this mock economy from real rewards/payments. Unowned wardrobe
 choices open the shop and cannot be saved. Existing equipped items survive migration.
 
+### Daily usage time
+
+Layout: fixed title and information button, then one vertical scroll region for
+the friend app, saved time, and its edit action. Keep the time wheels collapsed
+until the user chooses to set or change the time; keep the optional new-friend
+setup open with its existing skip action.
+
+The information button opens the usage explanation directly in the shared help
+dialog, not a second menu. The time screen keeps the saved setting and next
+action visible without repeating the explanation or changing alert/reward rules.
+
 ## 5. Reusable primitives and states
 
 Primary button: purple fill, white medium type, pressed ripple, disabled muted
