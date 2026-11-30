@@ -68,6 +68,7 @@ public final class AccountSession {
     public static void beforeTransition(Context context) {
         generation++;
         GoalNotifications.cancelAll(context);
+        kr.example.haliltalk.UsageThresholdNotifications.cancelForAccountChange(context);
         ((ChatApplication) context.getApplicationContext()).resetChat();
     }
 

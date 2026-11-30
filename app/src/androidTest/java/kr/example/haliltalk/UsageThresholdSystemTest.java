@@ -256,7 +256,7 @@ public final class UsageThresholdSystemTest extends InstrumentationTestCase {
         getInstrumentation().waitForIdleSync();
         assertEquals(1,calls.get());assertEquals(1,matchingMessages("응, 같이 봐줘.",true));
         assertEquals(1,matchingMessages("좋아. 어떤 부분을 같이 볼까?",false));
-        assertFalse(main.findViewById(R.id.checkin_reply_bar).isShown());
+        assertTrue("The exchange stays anchored to the question",main.findViewById(R.id.checkin_reply_bar).isShown());
         getInstrumentation().runOnMainSync(()->{main.home();main.chat((int)friend,"설정 사용 검증");});
         getInstrumentation().waitForIdleSync();
         assertEquals(1,matchingMessages(body,false));
@@ -267,11 +267,7 @@ public final class UsageThresholdSystemTest extends InstrumentationTestCase {
             ((LinearLayout)main.findViewById(R.id.message_list)).getChildAt(0).findViewById(R.id.message_text).performClick();
             assertTrue(main.findViewById(R.id.checkin_more).isShown());
             main.findViewById(R.id.checkin_more).performClick();
-            assertEquals("An extension offers time choices before any optional goal",
-                    kr.example.haliltalk.data.UsageGoalIntent.FIVE_MINUTES,
-                    ((TextView)main.findViewById(R.id.checkin_done)).getText().toString());
-            assertEquals(kr.example.haliltalk.data.UsageGoalIntent.TEN_MINUTES,
-                    ((TextView)main.findViewById(R.id.checkin_more)).getText().toString());
+            assertTrue(main.findViewById(R.id.checkin_reply_bar).isShown());
             assertFalse("A goal confirmation is only shown after an explicit goal",
                     main.findViewById(R.id.checkin_goal_confirm).isShown());
             ((EditText)main.findViewById(R.id.message_input)).setText("강의 하나만 더 볼래");

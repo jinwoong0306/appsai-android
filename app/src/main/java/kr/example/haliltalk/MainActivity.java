@@ -514,13 +514,16 @@ public class MainActivity extends Activity {
         findViewById(R.id.send_message).setOnClickListener(v->{
             String message=input.getText().toString().trim();if(message.isEmpty())return;
             if(message.length()>ChatController.MAX_MESSAGE_CHARS){input.setError(getString(R.string.ai_message_too_long));return;}
-            long target=replyCheckInId;
-            if(chatController.openRequest(id)==null&&replyToUsageGoal(message,target)){
+            kr.example.haliltalk.data.UsageGoalConversationStore.State active=activeUsageGoal();
+            long target=replyCheckInId!=0?replyCheckInId:active==null?0:active.checkInMessage;
+            if(chatController.openRequest(id)==null&&new kr.example.haliltalk.data.UsageGoalConversationStore(db)
+                    .replyFromComposer(id,java.time.LocalDate.now().toString(),target,message,
+                            System.currentTimeMillis(),usageGoalEnabled())){
                 input.setText("");clearCheckIn();refreshChat();return;
             }
             withAiConsent(()->{
                 boolean sent=target==0?chatController.send(id,message):chatController.send(id,message,target);
-                if(sent){input.setText("");clearCheckIn();refreshChat();}
+                if(sent){input.setText("");if(active!=null&&target!=0)selectCheckIn(target);else clearCheckIn();refreshChat();}
             });
         });
         refreshChat();
@@ -545,6 +548,7 @@ public class MainActivity extends Activity {
     private boolean usageGoalEnabled(){
         if(db==null||!db.isOpen()||openedDatabase==null
                 ||!kr.example.haliltalk.auth.AccountSession.isEntered(this)
+                ||kr.example.haliltalk.auth.AccountSession.isAuthenticating()
                 ||!openedDatabase.equals(kr.example.haliltalk.auth.AccountSession.databaseName(this)))return false;
         try(Cursor row=db.rawQuery("SELECT package FROM friends WHERE id=?",new String[]{""+friendId})){
             return row.moveToFirst()&&UsageThresholdNotifications.configuredMinutes(this,friendId,row.getString(0))>0;
@@ -558,7 +562,15 @@ public class MainActivity extends Activity {
         findViewById(viewId).setOnClickListener(v->{
             Object source=v.getTag();
             if(!v.isShown()||!(source instanceof Long)||chatController.openRequest(friendId)!=null)return;
-            if(replyToUsageGoal(((TextView)v).getText().toString(),(Long)source)){
+            String text=((TextView)v).getText().toString();
+            if(getString(R.string.usage_reply).equals(text)){
+                if(!usageGoalEnabled()){renderGoalReplies();return;}
+                selectCheckIn((Long)source);
+                EditText input=findViewById(R.id.message_input);
+                input.requestFocus();
+                getSystemService(android.view.inputmethod.InputMethodManager.class)
+                        .showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            }else if(replyToUsageGoal(text,(Long)source)){
                 clearCheckIn();refreshChat();chatController.refreshLocalHistory();
             }else renderGoalReplies();
         });
@@ -586,19 +598,24 @@ public class MainActivity extends Activity {
         if("initial".equals(state.stage)){
             quick.setVisibility(View.VISIBLE);
             showGoalReply(R.id.checkin_done,kr.example.haliltalk.data.UsageConversationCopy.done(pkg),state.checkInMessage);
-            showGoalReply(R.id.checkin_more,kr.example.haliltalk.data.UsageConversationCopy.more(pkg),state.checkInMessage);
-            String leisure=kr.example.haliltalk.data.UsageConversationCopy.leisure(pkg);
-            if(!leisure.isEmpty())showGoalReply(R.id.checkin_leisure,leisure,state.checkInMessage);
             showGoalReply(R.id.checkin_mute,kr.example.haliltalk.data.UsageConversationCopy.mute(),state.checkInMessage);
+            showGoalReply(R.id.checkin_more,getString(R.string.usage_reply),state.checkInMessage);
         }else if("choose_duration".equals(state.stage)||"asking".equals(state.stage)){
             quick.setVisibility(View.VISIBLE);
-            showGoalReply(R.id.checkin_done,getString(R.string.checkin_five_more),state.checkInMessage);
-            showGoalReply(R.id.checkin_more,getString(R.string.checkin_ten_more),state.checkInMessage);
+            if(state.reminderMinutes>0){
+                showGoalReply(R.id.checkin_done,getString(R.string.checkin_ask_then),state.checkInMessage);
+                showGoalReply(R.id.checkin_more,getString(R.string.checkin_decline_reminder),state.checkInMessage);
+            }else showGoalReply(R.id.checkin_more,getString(R.string.usage_reply),state.checkInMessage);
             showGoalReply(R.id.checkin_mute,kr.example.haliltalk.data.UsageConversationCopy.mute(),state.checkInMessage);
         }else if("extension_set".equals(state.stage)||"extension_followup".equals(state.stage)){
             quick.setVisibility(View.VISIBLE);
             if("extension_followup".equals(state.stage))
                 showGoalReply(R.id.checkin_done,kr.example.haliltalk.data.UsageConversationCopy.done(pkg),state.checkInMessage);
+            showGoalReply(R.id.checkin_mute,kr.example.haliltalk.data.UsageConversationCopy.mute(),state.checkInMessage);
+        }else if("unanswered_followup".equals(state.stage)){
+            quick.setVisibility(View.VISIBLE);
+            showGoalReply(R.id.checkin_done,kr.example.haliltalk.data.UsageConversationCopy.done(pkg),state.checkInMessage);
+            showGoalReply(R.id.checkin_more,getString(R.string.usage_reply),state.checkInMessage);
             showGoalReply(R.id.checkin_mute,kr.example.haliltalk.data.UsageConversationCopy.mute(),state.checkInMessage);
         }else if("proposed".equals(state.stage)){
             confirm.setVisibility(View.VISIBLE);
@@ -618,7 +635,7 @@ public class MainActivity extends Activity {
                         java.time.LocalDate.now().toString(),replyCheckInId);
         if(state==null||"closed".equals(state.stage)||"confirmed".equals(state.stage))return null;
         if(("initial".equals(state.stage)||"followup".equals(state.stage)
-                ||"extension_followup".equals(state.stage))&&replyCheckInId==0){
+                ||"extension_followup".equals(state.stage)||"unanswered_followup".equals(state.stage))&&replyCheckInId==0){
             try(Cursor latest=db.rawQuery("SELECT id FROM messages WHERE friend=? ORDER BY id DESC LIMIT 1",
                     new String[]{""+friendId})){
                 if(!latest.moveToFirst()||latest.getLong(0)!=state.checkInMessage)return null;

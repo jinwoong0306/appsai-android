@@ -20,12 +20,9 @@ public final class UsageGoalConversationStore {
                 + " (type='table' AND name IN ('usage_goal_conversations','usage_goal_messages','usage_goal_outcomes'))"
                 + " OR (type='trigger' AND name='usage_goal_delete_friend')", null)) {
             row.moveToFirst();
-            if (row.getInt(0) == 4) {
-                try (Cursor columns = db.rawQuery("PRAGMA table_info(usage_goal_conversations)", null)) {
-                    while (columns.moveToNext()) {
-                        if ("extension_minutes".equals(columns.getString(1))) return;
-                    }
-                }
+            if (row.getInt(0) == 4) try (Cursor schema = db.rawQuery(
+                    "SELECT sql FROM sqlite_master WHERE name='usage_goal_conversations'", null)) {
+                if (schema.moveToFirst() && schema.getString(0).contains("BETWEEN 0 AND 60")) return;
             }
         }
         db.beginTransaction();
@@ -36,13 +33,20 @@ public final class UsageGoalConversationStore {
                 legacy = row.moveToFirst();
             }
             if (legacy) {
+                boolean hadMinutes = false;
+                try (Cursor columns = db.rawQuery("PRAGMA table_info(usage_goal_conversations)", null)) {
+                    while (columns.moveToNext()) {
+                        if ("extension_minutes".equals(columns.getString(1))) hadMinutes = true;
+                    }
+                }
                 // Rebuild the checked stage column without disabling foreign keys or losing outcomes.
                 createConversations(db, "usage_goal_conversations_next");
                 db.execSQL("INSERT INTO usage_goal_conversations_next"
-                        + "(friend,day,package,checkin_message,stage,goal,confirmed_at,followed_up,followup_message)"
+                        + "(friend,day,package,checkin_message,stage,goal,confirmed_at,followed_up,followup_message,extension_minutes)"
                         + " SELECT friend,day,package,checkin_message,"
                         + "CASE WHEN stage='asking' THEN 'choose_duration' ELSE stage END,"
-                        + "goal,confirmed_at,followed_up,followup_message FROM usage_goal_conversations");
+                        + "goal,confirmed_at,followed_up,followup_message,"
+                        + (hadMinutes ? "extension_minutes" : "0") + " FROM usage_goal_conversations");
                 db.execSQL("CREATE TEMP TABLE usage_goal_outcomes_copy AS SELECT * FROM usage_goal_outcomes");
                 db.execSQL("DROP TABLE usage_goal_outcomes");
                 db.execSQL("DROP TABLE usage_goal_conversations");
@@ -75,7 +79,7 @@ public final class UsageGoalConversationStore {
                 + "stage TEXT NOT NULL CHECK(stage IN"
                 + " ('choose_duration','extension_set','proposed','confirmed','closed')),"
                 + "goal TEXT NOT NULL DEFAULT '',confirmed_at INTEGER NOT NULL DEFAULT -1,"
-                + "extension_minutes INTEGER NOT NULL DEFAULT 0 CHECK(extension_minutes IN (0,5,10)),"
+                + "extension_minutes INTEGER NOT NULL DEFAULT 0 CHECK(extension_minutes BETWEEN 0 AND 60),"
                 + "followed_up INTEGER NOT NULL DEFAULT 0 CHECK(followed_up IN (0,1)),"
                 + "followup_message INTEGER REFERENCES messages(id) ON DELETE SET NULL,"
                 + "PRIMARY KEY(friend,day))");
@@ -84,8 +88,13 @@ public final class UsageGoalConversationStore {
     public static final class State {
         public final long checkInMessage;
         public final String stage, goal;
+        public final int reminderMinutes;
         State(long source, String stage, String goal) {
+            this(source, stage, goal, 0);
+        }
+        State(long source, String stage, String goal, int minutes) {
             checkInMessage = source; this.stage = stage; this.goal = goal;
+            reminderMinutes = "choose_duration".equals(stage) ? minutes : 0;
         }
     }
 
@@ -102,7 +111,13 @@ public final class UsageGoalConversationStore {
                 + " JOIN friends f ON f.id=c.friend AND f.package=c.package"
                 + " JOIN usage_checkins u ON u.friend=c.friend AND u.day=c.day AND u.package=c.package"
                 + " WHERE c.friend=? AND c.day=?", new String[]{"" + friend, day})) {
-            if (!row.moveToFirst()) return null;
+            if (!row.moveToFirst()) {
+                try (Cursor followUp = db.rawQuery("SELECT 1 FROM usage_followups u"
+                        + " JOIN friends f ON f.id=u.friend AND f.package=u.package"
+                        + " WHERE u.friend=? AND u.day=?", new String[]{"" + friend, day})) {
+                    return followUp.moveToFirst() ? "extension_followup" : null;
+                }
+            }
             if (row.getInt(2) != 0) return "closed";
             String stage = row.getString(0);
             if (row.getInt(1) != 0) {
@@ -116,6 +131,17 @@ public final class UsageGoalConversationStore {
     /** Null means the check-in is historical, removed, or belongs to another friend/package. */
     public State state(int friend, String day, long selectedMessage) {
         if (!LocalDate.now().toString().equals(day)) return null;
+        try (Cursor row = db.rawQuery("SELECT u.message FROM usage_followups u"
+                + " JOIN friends f ON f.id=u.friend AND f.package=u.package"
+                + " JOIN messages m ON m.id=u.message AND m.friend=u.friend AND m.is_user=0"
+                + " WHERE u.friend=? AND u.day=? AND (CAST(? AS INTEGER)=0 OR u.message=?)"
+                + " AND u.message=(SELECT MAX(id) FROM messages WHERE friend=u.friend)"
+                + " AND m.content=?"
+                + " AND NOT EXISTS(SELECT 1 FROM usage_goal_conversations c WHERE c.friend=u.friend AND c.day=u.day)",
+                new String[]{"" + friend, day, "" + selectedMessage, "" + selectedMessage,
+                        UsageConversationCopy.unansweredFollowUp()})) {
+            if (row.moveToFirst()) return new State(row.getLong(0), "unanswered_followup", "");
+        }
         // A follow-up is a distinct prompt. Its ID never matches the initial choices below.
         try (Cursor row = db.rawQuery("SELECT c.followup_message,c.goal,c.stage FROM usage_goal_conversations c"
                 + " JOIN friends f ON f.id=c.friend AND f.package=c.package"
@@ -129,16 +155,19 @@ public final class UsageGoalConversationStore {
             if (row.moveToFirst()) return new State(row.getLong(0),
                     "extension_set".equals(row.getString(2)) ? "extension_followup" : "followup", row.getString(1));
         }
-        try (Cursor row = db.rawQuery("SELECT u.message,c.stage,c.goal FROM usage_checkins u"
+        try (Cursor row = db.rawQuery("SELECT u.message,c.stage,c.goal,c.extension_minutes FROM usage_checkins u"
                 + " JOIN friends f ON f.id=u.friend AND f.package=u.package"
                 + " JOIN messages m ON m.id=u.message AND m.friend=u.friend AND m.is_user=0"
                 + " LEFT JOIN usage_goal_conversations c ON c.friend=u.friend AND c.day=u.day"
                 + " WHERE u.friend=? AND u.day=? AND (CAST(? AS INTEGER)=0 OR u.message=?)"
                 + " AND (c.friend IS NULL OR (c.package=u.package AND c.checkin_message=u.message"
-                + " AND c.followed_up=0))",
-                new String[]{"" + friend, day, "" + selectedMessage, "" + selectedMessage})) {
+                + " AND c.followed_up=0)) AND NOT EXISTS(SELECT 1 FROM usage_followups f"
+                + " JOIN messages fm ON fm.id=f.message WHERE f.day=u.day AND f.package=u.package AND fm.content=?)",
+                new String[]{"" + friend, day, "" + selectedMessage, "" + selectedMessage,
+                        UsageConversationCopy.unansweredFollowUp()})) {
             return row.moveToFirst() ? new State(row.getLong(0),
-                    row.isNull(1) ? "initial" : row.getString(1), row.isNull(2) ? "" : row.getString(2)) : null;
+                    row.isNull(1) ? "initial" : row.getString(1), row.isNull(2) ? "" : row.getString(2),
+                    row.getInt(3)) : null;
         }
     }
 
@@ -148,6 +177,17 @@ public final class UsageGoalConversationStore {
      */
     public boolean reply(int friend, String day, long selectedMessage, String text, long now,
             boolean enabled) {
+        return reply(friend, day, selectedMessage, text, now, enabled, false);
+    }
+
+    /** The chat composer treats even the old fixed-duration phrases as proposals, not confirmations. */
+    public boolean replyFromComposer(int friend, String day, long selectedMessage, String text, long now,
+            boolean enabled) {
+        return reply(friend, day, selectedMessage, text, now, enabled, true);
+    }
+
+    private boolean reply(int friend, String day, long selectedMessage, String text, long now,
+            boolean enabled, boolean composer) {
         if (!enabled || text == null || !day.equals(LocalDate.now().toString())) return false;
         text = text.trim();
         db.beginTransaction();
@@ -159,6 +199,13 @@ public final class UsageGoalConversationStore {
             try (Cursor target = db.rawQuery("SELECT package FROM friends WHERE id=?",
                     new String[]{"" + friend})) {
                 target.moveToFirst(); pkg = target.getString(0);
+            }
+            if ("unanswered_followup".equals(state.stage)) {
+                if (!(UsageGoalIntent.mute(text) || UsageConversationCopy.isDone(pkg, text))) return false;
+                message(friend, text, true, now);
+                message(friend, "알겠어. 오늘은 더 묻지 않을게.", false, now);
+                db.setTransactionSuccessful();
+                return true;
             }
             boolean followUp = "followup".equals(state.stage) || "extension_followup".equals(state.stage);
             if (selectedMessage == 0 && ("initial".equals(state.stage) || followUp)) {
@@ -203,6 +250,8 @@ public final class UsageGoalConversationStore {
             String goal = UsageGoalIntent.goal(text);
             String stage, response;
             int minutes = UsageGoalIntent.minutes(text);
+            int suggested = UsageGoalIntent.proposedMinutes(text);
+            if (composer && minutes > 0) { suggested = minutes; minutes = 0; }
             boolean confirm = "proposed".equals(state.stage) && UsageGoalIntent.CONFIRM.equals(text);
             if (mute) {
                 stage = "closed"; goal = "";
@@ -220,14 +269,22 @@ public final class UsageGoalConversationStore {
             } else if (UsageConversationCopy.isDone(pkg, text)) {
                 stage = "closed"; goal = "";
                 response = "알겠어! 오늘 할 일은 새로 만들지 않을게. 편하게 이야기해 줘.";
-            } else if (minutes > 0 && ("choose_duration".equals(state.stage) || "initial".equals(state.stage))) {
+            } else if (state.reminderMinutes > 0 && UsageGoalIntent.DECLINE_REMINDER.equals(text)) {
+                stage = "closed"; goal = "";
+                response = "알겠어. 오늘은 다시 묻지 않을게.";
+            } else if ((minutes > 0 && ("choose_duration".equals(state.stage) || "initial".equals(state.stage)))
+                    || (state.reminderMinutes > 0 && UsageGoalIntent.ASK_THEN.equals(text))) {
+                if (minutes == 0) minutes = state.reminderMinutes;
                 stage = "extension_set"; goal = "";
-                response = minutes + "분 더 쓰는 걸로 기억할게. 실제로 그만큼 더 쓰면 오늘 한 번만 물어볼게.";
+                response = "응. " + minutes + "분쯤 더 쓰면 한 번만 다시 물어볼게.";
+            } else if (suggested > 0 && ("initial".equals(state.stage) || "choose_duration".equals(state.stage))) {
+                stage = "choose_duration"; goal = ""; minutes = suggested;
+                response = "그럼 하던 건 마저 하자. " + minutes + "분쯤 더 썼을 때 다시 물어봐도 돼?";
             } else if (UsageConversationCopy.isMore(pkg, text) || UsageGoalIntent.more(text)
                     || UsageConversationCopy.isLeisure(pkg, text) || UsageGoalIntent.leisure(text)) {
                 if ("choose_duration".equals(state.stage)) return false;
                 stage = "choose_duration"; goal = "";
-                response = "괜찮아. 얼마나 더 쓸까? 5분 더, 10분 더, 오늘은 그만 묻기 중에서 골라 줘.";
+                response = "그럼 마저 해. 끝날 때쯤 다시 물어봤으면 좋겠어? 얼마나 남았는지 말해 줘.";
             } else if (UsageGoalIntent.noGoal(text)) {
                 stage = "closed"; goal = "";
                 response = "괜찮아. 정해 둔 목표 없이 더 해도 돼. 편하게 이야기하자.";
@@ -246,7 +303,8 @@ public final class UsageGoalConversationStore {
             values.put("checkin_message", state.checkInMessage); values.put("stage", stage);
             values.put("goal", goal == null ? "" : goal);
             if ("confirmed".equals(stage) || "extension_set".equals(stage)) values.put("confirmed_at", now);
-            if ("extension_set".equals(stage)) values.put("extension_minutes", minutes);
+            values.put("extension_minutes", "extension_set".equals(stage) || "choose_duration".equals(stage)
+                    ? minutes : 0);
             if ("initial".equals(state.stage)) db.insertOrThrow("usage_goal_conversations", null, values);
             else db.update("usage_goal_conversations", values, "friend=? AND day=?",
                     new String[]{"" + friend, day});
@@ -281,7 +339,7 @@ public final class UsageGoalConversationStore {
                 + " LEFT JOIN journey_entries j ON j.friend=c.friend AND j.day=c.day"
                 + " AND j.action=c.goal AND j.outcome='planned'"
                 + " WHERE c.friend=? AND c.day=? AND ((c.stage='confirmed' AND j.friend IS NOT NULL)"
-                + " OR (c.stage='extension_set' AND c.extension_minutes IN (5,10)))"
+                + " OR (c.stage='extension_set' AND c.extension_minutes BETWEEN 1 AND 60))"
                 + " AND c.confirmed_at>=0 AND c.followed_up=0"
                 + " AND NOT EXISTS(SELECT 1 FROM usage_followups r WHERE r.day=c.day AND r.package=c.package"
                 + " AND (CAST(? AS INTEGER)=0 OR r.message IS NULL OR r.message<>?))",

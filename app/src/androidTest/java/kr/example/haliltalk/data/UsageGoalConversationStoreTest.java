@@ -409,9 +409,9 @@ public final class UsageGoalConversationStoreTest extends InstrumentationTestCas
             assertNull(store.pendingFollowUpSpec(7, today));
             assertEquals("", string("SELECT goal FROM usage_goal_conversations WHERE friend=7"));
             String response = string("SELECT content FROM messages WHERE friend=7 ORDER BY id DESC LIMIT 1");
-            assertTrue(response, response.contains("5분 더"));
-            assertTrue(response, response.contains("10분 더"));
-            assertTrue(response, response.contains("오늘은 그만 묻기"));
+            assertTrue(response, response.contains("얼마나 남았는지"));
+            assertFalse(response, response.contains("5분 더"));
+            assertFalse(response, response.contains("10분 더"));
             assertFalse(response, response.contains("목표"));
             assertFalse(response, response.contains("저장"));
             assertEquals(text, string("SELECT content FROM messages WHERE friend=7 AND is_user=1"

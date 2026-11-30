@@ -40,9 +40,11 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
     private static final class FakeChat implements AiChatService {
         int calls;
         boolean configured = true;
+        String lastPrompt;
         @Override public boolean isConfigured() { return configured; }
         @Override public ListenableFuture<String> generate(String personality, List<Turn> turns) {
             calls++;
+            lastPrompt = turns.get(turns.size()-1).text;
             return Futures.immediateFuture("Synthetic normal chat reply");
         }
     }
@@ -140,7 +142,9 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
                 activity.chat(friend,"Goal QA friend");
                 assertTrue(activity.findViewById(R.id.checkin_more).isShown());
                 activity.findViewById(R.id.checkin_more).performClick();
+                assertTrue(activity.findViewById(R.id.checkin_reply_bar).isShown());
             });
+            send("아직 좀 할 게 남은거같아");
             assertEquals("choose_duration",new UsageGoalConversationStore(activity.db).state(friend,day,0).stage);
             assertNull(new JourneyStore(activity.db).entry(friend,day));
         } finally { rules.remove(other); }
@@ -150,8 +154,8 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
         useApp("com.sec.android.gallery3d", "갤러리");
         onUi(() -> {
             assertEquals("찾았어", replyText(R.id.checkin_done));
-            assertEquals("조금 더 볼래", replyText(R.id.checkin_more));
-            assertEquals("그냥 보는 중이야", replyText(R.id.checkin_leisure));
+            assertEquals("답장하기", replyText(R.id.checkin_more));
+            assertEquals(View.GONE, activity.findViewById(R.id.checkin_leisure).getVisibility());
             assertEquals("오늘은 그만 묻기", replyText(R.id.checkin_mute));
             assertTrue(latestMessage(false).contains(UsageCheckInText.question(pkg)));
             assertTrue(latestMessage(false).contains("35분"));
@@ -168,13 +172,17 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
     public void testGalleryMoreShowsDurationThenFiveMinuteSnoozeWithKeyboard() throws Exception {
         useApp("com.sec.android.gallery3d", "갤러리");
         onUi(() -> activity.findViewById(R.id.checkin_more).performClick());
+        send("영상이 5분 남았어");
         showKeyboard();
         captureReplies("gallery-duration-keyboard");
         onUi(() -> {
-            assertEquals("조금 더 볼래", latestMessage(true));
-            assertDurationChoices();
+            assertEquals("영상이 5분 남았어", latestMessage(true));
+            assertNotNull(state());
+            assertEquals(5, state().reminderMinutes);
+            assertNull(new UsageGoalConversationStore(activity.db).pendingFollowUpSpec(friend, day));
+            assertEquals("그때 물어봐", replyText(R.id.checkin_done));
             activity.findViewById(R.id.checkin_done).performClick();
-            assertEquals("5분 더", latestMessage(true));
+            assertEquals("그때 물어봐", latestMessage(true));
             assertEquals("extension_set", state().stage);
             assertEquals("", state().goal);
             assertEquals(View.GONE, activity.findViewById(R.id.checkin_done).getVisibility());
@@ -185,22 +193,25 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
         captureReplies("gallery-snoozed-keyboard");
     }
 
-    public void testClockMoreShowsDurationThenTenMinutesAndMuteWithoutGoal() throws Exception {
+    public void testClockReplyConfirmsTwelveMinutesAndMuteWithoutGoal() throws Exception {
         useApp("com.sec.android.app.clockpackage", "시계");
         onUi(() -> {
             assertEquals("확인했어", replyText(R.id.checkin_done));
-            assertEquals("조금 더 쓸래", replyText(R.id.checkin_more));
+            assertEquals("답장하기", replyText(R.id.checkin_more));
             assertEquals(View.GONE, activity.findViewById(R.id.checkin_leisure).getVisibility());
             assertTrue(latestMessage(false).contains("알람이나 타이머"));
             activity.findViewById(R.id.checkin_more).performClick();
-            assertEquals("조금 더 쓸래", latestMessage(true));
-            assertDurationChoices();
+            assertTrue(activity.findViewById(R.id.checkin_reply_bar).isShown());
         });
+        send("타이머 12분 남았어");
         showKeyboard();
         captureReplies("clock-duration-keyboard");
         onUi(() -> {
-            activity.findViewById(R.id.checkin_more).performClick();
-            assertEquals("10분 더", latestMessage(true));
+            assertNull(new UsageGoalConversationStore(activity.db).pendingFollowUpSpec(friend, day));
+            assertEquals(12,state().reminderMinutes);
+            activity.findViewById(R.id.checkin_done).performClick();
+            assertEquals("그때 물어봐", latestMessage(true));
+            assertEquals(12,new UsageGoalConversationStore(activity.db).pendingFollowUpSpec(friend,day).minutes);
             assertEquals("extension_set", state().stage);
             assertEquals("", state().goal);
             assertLocalWithoutPlan();
@@ -238,8 +249,8 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
 
     public void testGalleryLeisureDoesNotInventAPhotoGoal() {
         useApp("com.sec.android.gallery3d", "갤러리");
+        send("그냥 보는 중이야");
         onUi(() -> {
-            activity.findViewById(R.id.checkin_leisure).performClick();
             assertEquals("그냥 보는 중이야", latestMessage(true));
             assertDurationChoices();
             assertEquals("", state().goal);
@@ -271,8 +282,8 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
 
     public void testTimeOnlyFollowUpFinishesWithoutCreatingOrReviewingAGoal() {
         useApp("com.sec.android.gallery3d", "갤러리");
+        send("영상이 5분 남았어");
         onUi(() -> {
-            activity.findViewById(R.id.checkin_more).performClick();
             activity.findViewById(R.id.checkin_done).performClick();
             UsageGoalConversationStore store = new UsageGoalConversationStore(activity.db);
             UsageGoalConversationStore.FollowUpSpec spec = store.pendingFollowUpSpec(friend, day);
@@ -350,6 +361,42 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
             assertEquals(1, countRequests());
             assertNull(new JourneyStore(activity.db).entry(friend, day));
             assertEquals(View.GONE, activity.findViewById(R.id.checkin_goal_replies).getVisibility());
+        });
+    }
+
+    public void testWantingToStopUsesAiWithoutChangingReminderOrSendingUsageFacts() {
+        useApp("com.google.android.youtube", "유튜브");
+        onUi(() -> {
+            ContentValues exactNotice = new ContentValues();
+            exactNotice.put("content", UsageCheckInText.question(pkg));
+            activity.db.update("messages", exactNotice, "id=(SELECT message FROM usage_checkins WHERE friend=? AND day=?)",
+                    new String[]{"" + friend, day});
+            activity.chat(friend, "유튜브");
+            injected.setConsent(true);
+            activity.findViewById(R.id.checkin_more).performClick();
+        });
+        String reply = "쇼츠만 넘기고 있어. 끄고 과제하고 싶어.";
+        send(reply);
+        onUi(() -> {
+            assertEquals(1, service.calls);
+            assertTrue(service.lastPrompt.contains("작은 행동 하나"));
+            assertTrue(service.lastPrompt.endsWith(reply));
+            assertFalse(service.lastPrompt.contains("35분"));
+            assertFalse(service.lastPrompt.contains("com.google.android.youtube"));
+            assertNull(new JourneyStore(activity.db).entry(friend, day));
+            assertNull(new UsageGoalConversationStore(activity.db).pendingFollowUpSpec(friend,day));
+        });
+    }
+
+    public void testDecliningProposedReminderDoesNotScheduleOrChangeBaseTime() {
+        send("강의가 12분 남았어");
+        onUi(() -> {
+            assertNull(new UsageGoalConversationStore(activity.db).pendingFollowUpSpec(friend,day));
+            assertEquals("아니, 괜찮아",replyText(R.id.checkin_more));
+            activity.findViewById(R.id.checkin_more).performClick();
+            assertEquals("closed",state().stage);
+            assertNull(new UsageGoalConversationStore(activity.db).pendingFollowUpSpec(friend,day));
+            assertEquals(30,UsageThresholdNotifications.configuredMinutes(activity,friend,pkg));
         });
     }
 
@@ -483,8 +530,8 @@ public final class UsageGoalChatFlowTest extends GuestActivityTestCase {
 
     private void assertDurationChoices() {
         assertTrue(activity.findViewById(R.id.checkin_quick_replies).isShown());
-        assertEquals("5분 더", replyText(R.id.checkin_done));
-        assertEquals("10분 더", replyText(R.id.checkin_more));
+        assertEquals(View.GONE, activity.findViewById(R.id.checkin_done).getVisibility());
+        assertEquals("답장하기", replyText(R.id.checkin_more));
         assertEquals("오늘은 그만 묻기", replyText(R.id.checkin_mute));
         assertEquals(View.GONE, activity.findViewById(R.id.checkin_leisure).getVisibility());
         assertEquals(View.GONE, activity.findViewById(R.id.checkin_goal_replies).getVisibility());

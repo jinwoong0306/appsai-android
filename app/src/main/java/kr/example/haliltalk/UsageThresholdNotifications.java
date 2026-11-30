@@ -24,6 +24,7 @@ import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.UserManager;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
@@ -32,6 +33,7 @@ import kr.example.haliltalk.auth.AccountSession;
 import kr.example.haliltalk.data.FriendsDatabase;
 import kr.example.haliltalk.data.UsageCheckInStore;
 import kr.example.haliltalk.data.UsageGoalConversationStore;
+import kr.example.haliltalk.data.UsageRewardStore;
 
 /** Local, explicitly enabled, daily foreground usage reminders for selected friend apps. */
 public final class UsageThresholdNotifications {
@@ -62,6 +64,15 @@ public final class UsageThresholdNotifications {
     static synchronized int configuredMinutes(Context context, long friend, String pkg) {
         UsageWatchPreferences.Rule rule = rules(context).get(pkg);
         return rule != null && rule.friend == friend ? rule.minutes : 0;
+    }
+
+    static boolean asksAgain(Context context, long friend, String pkg) {
+        return preferences(context).getBoolean("ask_again:" + friend + ":" + pkg, false);
+    }
+
+    static synchronized void setAskAgain(Context context, long friend, String pkg, boolean enabled) {
+        if (!preferences(context).edit().putBoolean("ask_again:" + friend + ":" + pkg, enabled).commit())
+            throw new IllegalStateException("Could not save follow-up preference");
     }
 
     static synchronized int enabledRuleCount(Context context) {
@@ -135,11 +146,24 @@ public final class UsageThresholdNotifications {
             if (previous == null) store.remove(pkg); else store.put(previous);
             throw new IllegalStateException("Could not schedule usage notification checks");
         }
+        try (FriendsDatabase helper = new FriendsDatabase(context)) {
+            ZoneId zone = ZoneId.systemDefault();
+            new UsageRewardStore(helper.getWritableDatabase()).setTomorrow(friend, pkg,
+                    Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), zone.getId(), minutes);
+        } catch (SQLiteException unavailable) {
+            if (previous == null) store.remove(pkg); else store.put(previous);
+            if (store.rules().isEmpty()) cancelForAccountChange(context);
+            throw new IllegalStateException("Could not save usage reward target", unavailable);
+        }
     }
 
     static synchronized void disable(Context context) {
         UsageWatchPreferences store = rules(context);
-        for (UsageWatchPreferences.Rule rule : store.rules()) store.remove(rule.pkg);
+        for (UsageWatchPreferences.Rule rule : store.rules()) {
+            stopReward(context, rule);
+            store.remove(rule.pkg);
+            setAskAgain(context, rule.friend, rule.pkg, false);
+        }
         cancelForAccountChange(context);
     }
 
@@ -147,9 +171,24 @@ public final class UsageThresholdNotifications {
         UsageWatchPreferences store = rules(context);
         UsageWatchPreferences.Rule rule = store.get(pkg);
         if (rule == null || rule.friend != friend) return;
+        stopReward(context, rule);
         if (!store.remove(pkg)) throw new IllegalStateException("Could not remove usage rule");
+        setAskAgain(context, friend, pkg, false);
         cancelForApp(context, pkg);
         if (store.rules().isEmpty()) cancelForAccountChange(context);
+    }
+
+    private static void stopReward(Context context, UsageWatchPreferences.Rule rule) {
+        try (FriendsDatabase helper = new FriendsDatabase(context)) {
+            SQLiteDatabase db = helper.getWritableDatabase();
+            try (Cursor row = db.rawQuery("SELECT 1 FROM friends WHERE id=? AND package=?",
+                    new String[]{""+rule.friend, rule.pkg})) {
+                if (!row.moveToFirst()) return;
+            }
+            UsageRewardStore reward = new UsageRewardStore(db);
+            reward.markGap(rule.pkg, LocalDate.now());
+            reward.setTomorrow(rule.friend, rule.pkg, LocalDate.now(), ZoneId.systemDefault().getId(), 0);
+        }
     }
 
     private static void cancelForApp(Context context, String pkg) {
@@ -211,6 +250,14 @@ public final class UsageThresholdNotifications {
 
     /** Query event boundaries, not daily UsageStats buckets that include usage before opt-in. */
     static long foregroundMillis(Context context, String pkg, long begin, long end) {
+        return foregroundMillis(context, pkg, begin, end, false);
+    }
+
+    static long rewardUsageMillis(Context context, String pkg, long begin, long end) {
+        return foregroundMillis(context, pkg, begin, end, true);
+    }
+
+    private static long foregroundMillis(Context context, String pkg, long begin, long end, boolean requireEvidence) {
         if (!hasUsageAccess(context) || begin > end) return -1;
         UsageStatsManager manager = context.getSystemService(UsageStatsManager.class);
         if (manager == null) return -1;
@@ -220,11 +267,14 @@ public final class UsageThresholdNotifications {
             if (events == null) return -1;
             Timeline timeline = new Timeline(pkg, begin, end);
             UsageEvents.Event event = new UsageEvents.Event();
+            boolean evidence = false;
             while (events.hasNextEvent()) {
                 events.getNextEvent(event);
+                if (event.getTimeStamp() >= begin && event.getTimeStamp() < end) evidence = true;
                 timeline.event(event.getTimeStamp(), event.getEventType(),
                         event.getPackageName(), event.getClassName());
             }
+            if (requireEvidence && (!evidence || !hasUsageAccess(context))) return -1;
             return timeline.finish();
         } catch (SecurityException revoked) {
             return -1;
@@ -271,6 +321,7 @@ public final class UsageThresholdNotifications {
 
     /** Job and manual checks share the same account, permission and daily receipt boundary. */
     static synchronized void check(Context context, String expectedAccount) {
+        if (Thread.currentThread().isInterrupted()) return;
         check(context, expectedAccount, System.currentTimeMillis(),
                 (pkg, begin, end) -> foregroundMillis(context, pkg, begin, end));
     }
@@ -297,6 +348,14 @@ public final class UsageThresholdNotifications {
             String name = friendName(context, rule.friend, rule.pkg);
             if (name == null) { disable(context, rule.friend, rule.pkg); continue; }
             if (!permitted) {
+                if (!hasUsageAccess(context)) try (FriendsDatabase helper = new FriendsDatabase(context)) {
+                    SQLiteDatabase db = helper.getWritableDatabase();
+                    if (currentAccount(context, expectedAccount, generation)
+                            && context.getDatabasePath(expectedAccount).getAbsolutePath().equals(db.getPath()))
+                        new UsageRewardStore(db).markGap(rule.pkg, LocalDate.parse(day(now)));
+                } catch (SQLiteException unavailable) {
+                    // A failed evidence write does not stop the periodic permission check.
+                }
                 store.update(rule, rule.usedMillis, now, rule.day, "permission");
                 continue;
             }
@@ -318,12 +377,18 @@ public final class UsageThresholdNotifications {
         String today = day(now), receipt = receipt(today, pkg);
         boolean sent = settings.getBoolean(receipt, false);
         store.update(rule, used, now, today, used < 0 ? "unavailable" : sent ? "sent" : "watching");
-        if (used < 0) return;
         try (FriendsDatabase helper = new FriendsDatabase(context)) {
             SQLiteDatabase db = helper.getWritableDatabase();
             if (!currentAccount(context, expectedAccount, generation)
                     || !context.getDatabasePath(expectedAccount).getAbsolutePath().equals(db.getPath())) return;
             UsageCheckInStore checkIns = new UsageCheckInStore(db);
+            UsageRewardStore reward = new UsageRewardStore(db);
+            if (!reward.hasTarget(rule.friend, pkg)) reward.setTomorrow(rule.friend, pkg,
+                    LocalDate.parse(today), ZoneId.systemDefault().getId(), rule.minutes);
+            if (used < 0) {
+                reward.markGap(pkg, LocalDate.parse(today));
+                return;
+            }
             if (!sent && used >= rule.minutes * 60_000L) {
                 String body = UsageCheckInText.question(pkg);
                 UsageCheckInStore.Saved saved = checkIns.save(rule.friend, pkg, today, body, now);
@@ -347,7 +412,11 @@ public final class UsageThresholdNotifications {
         UsageGoalConversationStore goals = new UsageGoalConversationStore(db);
         int friend = Math.toIntExact(rule.friend);
         UsageGoalConversationStore.FollowUpSpec spec = goals.pendingFollowUpSpec(friend, today);
-        if (spec == null) return;
+        if (spec == null) {
+            if (asksAgain(context, friend, rule.pkg))
+                checkUnanswered(context, account, generation, db, checkIns, rule, name, today, now, usage);
+            return;
+        }
         long afterSelection = usage.measure(rule.pkg, Math.max(rule.enabledAt, spec.since), now);
         if (!followUpDue(spec.since, spec.minutes, now, afterSelection)) return;
         UsageCheckInStore.Saved saved = null;
@@ -370,6 +439,27 @@ public final class UsageThresholdNotifications {
         if (saved != null && saved.created) {
             ((ChatApplication) context.getApplicationContext()).notifyUsageCheckIn(account);
             post(context, account, generation, rule, name, today, body, saved.message, true, afterSelection);
+        }
+    }
+
+    private static void checkUnanswered(Context context, String account, long generation, SQLiteDatabase db,
+            UsageCheckInStore checkIns, UsageWatchPreferences.Rule rule, String name, String today, long now,
+            ForegroundUsage usage) {
+        long since = checkIns.unansweredSince(rule.friend, rule.pkg, today);
+        if (since < 0 || since >= now || !followUpDue(since, 5, now,
+                usage.measure(rule.pkg, Math.max(rule.enabledAt, since), now))) return;
+        String body = kr.example.haliltalk.data.UsageConversationCopy.unansweredFollowUp();
+        UsageCheckInStore.Saved saved;
+        db.beginTransaction();
+        try {
+            if (!currentAccount(context, account, generation)
+                    || checkIns.unansweredSince(rule.friend, rule.pkg, today) != since) return;
+            saved = checkIns.saveFollowUp(rule.friend, rule.pkg, today, body, now);
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        if (saved.created) {
+            ((ChatApplication) context.getApplicationContext()).notifyUsageCheckIn(account);
+            post(context, account, generation, rule, name, today, body, saved.message, true, 0);
         }
     }
 
@@ -407,7 +497,8 @@ public final class UsageThresholdNotifications {
         Notification.Builder builder = new Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification).setContentTitle(name)
                 .setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body))
-                .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true);
+                .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true)
+                .addAction(new Notification.Action.Builder(null, context.getString(R.string.usage_reply), tap).build());
         if (!followUp) builder.setSubText("오늘 사용 " + Math.max(0, measuredMillis / 60_000L) + "분");
         Notification notification = builder.build();
         try {

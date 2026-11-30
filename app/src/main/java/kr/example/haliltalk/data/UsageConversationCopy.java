@@ -8,15 +8,15 @@ public final class UsageConversationCopy {
         if (gallery(pkg)) return "갤러리에서 찾던 사진이 있다면 찾았어? 아니면 그냥 보는 중이야?";
         if (clock(pkg)) return "시계에서 알람이나 타이머 확인은 끝났어? 아직 쓰는 중이야?";
         if (calculator(pkg)) return "계산기에서 하려던 계산은 끝났어? 조금 더 필요해?";
-        if (youtube(pkg)) return "유튜브에서 보려던 건 다 봤어? 조금 더 볼래?";
-        return "이 앱에서 하려던 건 다 했어? 조금 더 할래?";
+        if (youtube(pkg)) return "보던 영상이 남았어, 아니면 이제 끄고 싶은데 계속 보게 돼?";
+        return "하던 게 남았어, 아니면 이제 그만하고 싶은데 계속 쓰게 돼?";
     }
 
     public static String done(String pkg) {
         if (gallery(pkg)) return "찾았어";
         if (clock(pkg)) return "확인했어";
         if (calculator(pkg)) return "계산 끝났어";
-        return youtube(pkg) ? "다 봤어" : "다 했어";
+        return youtube(pkg) ? "이제 끌게" : "다 했어";
     }
 
     public static String more(String pkg) {
@@ -30,6 +30,10 @@ public final class UsageConversationCopy {
     }
 
     public static String mute() { return "오늘은 그만 묻기"; }
+
+    public static String unansweredFollowUp() {
+        return "아까 한 번 물어봤는데 그 뒤로도 좀 더 썼네. 하던 게 남은 거면 말해 줘. 이제 그만하고 싶다면 같이 다음에 할 일부터 생각해 볼까?";
+    }
 
     public static boolean isDone(String pkg, String text) {
         return done(pkg).equals(text) || UsageGoalIntent.done(text);

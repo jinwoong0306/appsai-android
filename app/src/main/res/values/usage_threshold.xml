@@ -1,5 +1,19 @@
 <resources>
     <string name="usage_alert_title">사용 시간 알림</string>
+    <string name="usage_reward_open">어제 사용 보상</string>
+    <string name="usage_reward_checking">어제 사용시간을 확인하고 있어요.</string>
+    <string name="usage_reward_not_started">어제 설정된 시간이 없어요.</string>
+    <string name="usage_reward_unknown">어제 기록을 확인할 수 없어요.</string>
+    <string name="usage_reward_under">사용 %2$d분 %3$d초 · 기준 %1$d분</string>
+    <string name="usage_reward_over">시간 초과 · 사용 %2$d분 %3$d초 / 기준 %1$d분</string>
+    <string name="usage_reward_claimed">어제 사용 보상은 이미 받았어요.</string>
+    <string name="usage_reward_wallet_full">지갑이 가득 차서 코인을 받을 수 없어요.</string>
+    <string name="usage_reward_claim">%1$d코인 받기</string>
+    <string name="usage_reward_success">꾸미기에 쓸 %1$d코인을 받았어요.</string>
+    <string name="usage_reply">답장하기</string>
+    <string name="usage_ask_again">5분 더 쓰면 다시 알림</string>
+    <string name="checkin_ask_then">그때 물어봐</string>
+    <string name="checkin_decline_reminder">아니, 괜찮아</string>
     <string name="checkin_reply_hint">답장 · %1$s</string>
     <string name="checkin_clear">답장할 말풍선 선택 해제</string>
     <string name="checkin_bubble_action">%1$s. 이 말에 답장하려면 누르세요.</string>

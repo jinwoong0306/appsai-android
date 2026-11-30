@@ -13,9 +13,15 @@ public final class UsageGoalIntent {
     public static final String MUTE = "오늘은 그만 묻기";
     public static final String FIVE_MINUTES = "5분 더";
     public static final String TEN_MINUTES = "10분 더";
+    public static final String ASK_THEN = "그때 물어봐";
+    public static final String DECLINE_REMINDER = "아니, 괜찮아";
+    private static final java.util.regex.Pattern REMINDER_TIME = java.util.regex.Pattern.compile(
+            "(?<!\\d)([1-9][0-9]?)\\s*분(?:\\s*(?:정도|쯤))?\\s*(?:남았|남아|뒤에|있다가|후에|더\\s*(?:봐야|볼래|보고|필요|쓰고|쓸래))");
+    private static final java.util.regex.Pattern SHORT_TIME = java.util.regex.Pattern.compile(
+            "(?:응,?\\s*)?([1-9][0-9]?)\\s*분(?:\\s*(?:정도|쯤))?[.!]?");
 
     public static boolean done(String text) {
-        return matches(text, DONE, "다 했어", "다 봤어", "찾았어", "확인했어", "계산 끝났어",
+        return matches(text, DONE, "이제 끌게", "이제 그만할게", "다 했어", "다 봤어", "찾았어", "확인했어", "계산 끝났어",
                 "다했어", "다봤어", "끝났어", "끝냈어", "이제 다 했어", "이제 다 봤어");
     }
 
@@ -35,13 +41,30 @@ public final class UsageGoalIntent {
 
     public static boolean mute(String text) {
         return matches(text, MUTE, "오늘은 그만 물어봐", "오늘은 더 묻지 마", "그만 물어봐",
-                "오늘은 그만", "오늘은 안 물어봐도 돼");
+                "오늘은 그만", "오늘은 안 물어봐도 돼", "오늘은 더 안 물어봤으면 좋겠어",
+                "그냥 쉬는 중이야. 오늘은 더 안 물어봤으면 좋겠어");
     }
 
     public static int minutes(String text) {
         if (FIVE_MINUTES.equals(text)) return 5;
         if (TEN_MINUTES.equals(text)) return 10;
         return 0;
+    }
+
+    /** A duration in free text is a proposal, never authorization to schedule. */
+    static int proposedMinutes(String text) {
+        if (text.contains("?") || text.contains("？") || text.contains("안 남") || text.contains("않")
+                || text.contains("말고") || text.contains("아니라") || text.contains("지났")
+                || text.contains("못 끄") || text.contains("그만")) return 0;
+        java.util.regex.Matcher match = REMINDER_TIME.matcher(text);
+        if (!match.find()) {
+            java.util.regex.Matcher shortTime = SHORT_TIME.matcher(text);
+            if (!shortTime.matches()) return 0;
+            int minutes = Integer.parseInt(shortTime.group(1));
+            return minutes <= 60 ? minutes : 0;
+        }
+        int minutes = Integer.parseInt(match.group(1));
+        return minutes <= 60 && !match.find() ? minutes : 0;
     }
 
     /** Brief observations about the selected app, never a catch-all for ordinary conversation. */

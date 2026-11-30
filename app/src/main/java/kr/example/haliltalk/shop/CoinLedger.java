@@ -37,15 +37,7 @@ public final class CoinLedger {
     static void initialize(SQLiteDatabase database,boolean starter) {
         database.beginTransaction();
         try {
-            database.execSQL("CREATE TABLE IF NOT EXISTS coin_ledger("
-                    +"id INTEGER PRIMARY KEY,"
-                    +"event_key TEXT NOT NULL UNIQUE,"
-                    +"source TEXT NOT NULL CHECK(source IN ('opening','starter','purchase','quest')),"
-                    +"amount INTEGER NOT NULL CHECK(amount BETWEEN -2147483647 AND 2147483647),"
-                    +"balance INTEGER NOT NULL CHECK(balance BETWEEN 0 AND 2147483647),"
-                    +"created_at INTEGER, item_id TEXT, day TEXT,"
-                    +"CHECK((source='opening' AND amount=0 AND created_at IS NULL)"
-                    +" OR (source!='opening' AND created_at IS NOT NULL)))");
+            createEntryTable(database);
             try(Cursor existing=database.rawQuery("SELECT 1 FROM coin_ledger WHERE event_key='opening'",null)) {
                 if(!existing.moveToFirst()) {
                     try(Cursor wallet=database.rawQuery("SELECT balance FROM demo_wallet WHERE id=1",null)) {
@@ -57,6 +49,18 @@ public final class CoinLedger {
             }
             database.setTransactionSuccessful();
         } finally {database.endTransaction();}
+    }
+
+    private static void createEntryTable(SQLiteDatabase database) {
+        database.execSQL("CREATE TABLE IF NOT EXISTS coin_ledger("
+                +"id INTEGER PRIMARY KEY,"
+                +"event_key TEXT NOT NULL UNIQUE,"
+                +"source TEXT NOT NULL CHECK(source IN ('opening','starter','purchase','quest','usage')),"
+                +"amount INTEGER NOT NULL CHECK(amount BETWEEN -2147483647 AND 2147483647),"
+                +"balance INTEGER NOT NULL CHECK(balance BETWEEN 0 AND 2147483647),"
+                +"created_at INTEGER, item_id TEXT, day TEXT,"
+                +"CHECK((source='opening' AND amount=0 AND created_at IS NULL)"
+                +" OR (source!='opening' AND created_at IS NOT NULL)))");
     }
 
     /** Debit, ownership, receipt and ledger entry must share the caller's transaction. */
@@ -75,9 +79,29 @@ public final class CoinLedger {
     }
 
     public static void reward(SQLiteDatabase database,String day,int amount,int balance) {
+        datedReward(database,"quest",day,amount,balance);
+    }
+
+    public static void usageReward(SQLiteDatabase database,String day,int amount,int balance) {
+        if(!database.inTransaction())throw new IllegalStateException("Coin changes require a transaction");
+        boolean legacy;
+        try(Cursor schema=database.rawQuery("SELECT sql FROM sqlite_master WHERE name='coin_ledger'",null)) {
+            legacy=schema.moveToFirst()&&!schema.getString(0).contains("'usage'");
+        }
+        if(legacy){
+            database.execSQL("ALTER TABLE coin_ledger RENAME TO coin_ledger_before_usage");
+            createEntryTable(database);
+            database.execSQL("INSERT INTO coin_ledger(id,event_key,source,amount,balance,created_at,item_id,day)"
+                    +" SELECT id,event_key,source,amount,balance,created_at,item_id,day FROM coin_ledger_before_usage");
+            database.execSQL("DROP TABLE coin_ledger_before_usage");
+        }
+        datedReward(database,"usage",day,amount,balance);
+    }
+
+    private static void datedReward(SQLiteDatabase database,String source,String day,int amount,int balance) {
         if(!database.inTransaction())throw new IllegalStateException("Coin changes require a transaction");
         ContentValues values=new ContentValues();
-        values.put("event_key","quest:"+day);values.put("source","quest");
+        values.put("event_key",source+":"+day);values.put("source",source);
         values.put("amount",amount);values.put("balance",balance);
         values.put("created_at",System.currentTimeMillis());values.put("day",day);
         if(database.insertOrThrow("coin_ledger",null,values)==-1)

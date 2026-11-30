@@ -19,6 +19,7 @@ import java.util.concurrent.Executor;
 import kr.example.haliltalk.data.FriendsDatabase;
 import kr.example.haliltalk.data.GoalStore;
 import kr.example.haliltalk.data.UsageCheckInStore;
+import kr.example.haliltalk.data.UsageConversationCopy;
 
 /** Application-scoped requests survive Activity rotation and navigation. Call on the main thread. */
 public final class ChatController implements AutoCloseable {
@@ -211,12 +212,21 @@ public final class ChatController implements AutoCloseable {
         // Anchor to the stored reply, so later notices cannot change a retry's association.
         // The local notice and its usage metadata never enter the outbound conversation.
         if (!turns.isEmpty()) {
-            try (Cursor cursor = db.rawQuery("SELECT r.checkin_message FROM checkin_replies r"
+            try (Cursor cursor = db.rawQuery("SELECT r.checkin_message,m.content,f.package FROM checkin_replies r"
                     +" JOIN messages m ON m.id=r.checkin_message AND m.friend=? AND m.is_user=0"
+                    +" JOIN friends f ON f.id=m.friend"
                     +" WHERE r.user_message=?", new String[]{""+friend, ""+message})) {
                 if (cursor.moveToFirst()
                         && UsageCheckInStore.isCheckIn(db, cursor.getLong(0))) {
                     String cue = "친구가 앞서 도움이 필요한지 물었습니다. 다음은 그 질문에 대한 사용자의 답변입니다.\n";
+                    String question = cursor.getString(1);
+                    if (UsageConversationCopy.question(cursor.getString(2)).equals(question)
+                            || UsageConversationCopy.unansweredFollowUp().equals(question)) {
+                        cue = "친구가 하던 일을 마저 할지, 그만하고 싶은데 계속 쓰게 되는지 물었습니다. "
+                                +"다음은 사용자의 답장입니다. 그만하고 싶다면 방금 말한 상황에 맞춰 바로 할 수 있는 작은 행동 하나를 제안하세요. "
+                                +"시간이 더 필요하지만 얼마나 남았는지 모르면 짧게 물어보세요. "
+                                +"알림을 설정하거나 변경했다고 말하지 마세요.\n";
+                    }
                     int last = turns.size()-1;
                     String original = turns.get(last).text;
                     if (original.length()+cue.length() <= MAX_MESSAGE_CHARS

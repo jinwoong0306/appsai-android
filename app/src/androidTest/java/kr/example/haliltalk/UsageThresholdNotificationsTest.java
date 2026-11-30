@@ -71,6 +71,35 @@ public final class UsageThresholdNotificationsTest extends InstrumentationTestCa
         assertEquals(before, settings.getAll());
     }
 
+    public void testOptInAsksAgainOnlyAfterMoreMeasuredUseAndOnlyOnce() {
+        long since = midnight() + 120_000L;
+        watch(midnight());
+        String account = AccountSession.databaseName(context);
+        UsageThresholdNotifications.check(context, account, since, (pkg, begin, end) -> 60_000L);
+        checkAdditional(since, 300_000L);
+        assertEquals(0, followUps());
+        UsageThresholdNotifications.setAskAgain(context, friend, "usage.fixture", true);
+        checkAdditional(since, 299_999L);
+        assertEquals(0, followUps());
+        checkAdditional(since, 300_000L);
+        checkAdditional(since, 900_000L);
+        assertEquals(1, followUps());
+        assertEquals(1, followUpNotifications());
+    }
+
+    public void testClosingConversationSuppressesOptInReminder() {
+        long since = midnight() + 120_000L;
+        watch(midnight());
+        UsageThresholdNotifications.setAskAgain(context, friend, "usage.fixture", true);
+        UsageThresholdNotifications.check(context, AccountSession.databaseName(context), since,
+                (pkg, begin, end) -> 60_000L);
+        UsageGoalConversationStore goals = new UsageGoalConversationStore(helper.getWritableDatabase());
+        assertTrue(goals.reply((int) friend, UsageThresholdNotifications.day(since), 0,
+                "오늘은 더 안 물어봤으면 좋겠어", since + 1, true));
+        checkAdditional(since, 900_000L);
+        assertEquals(0, followUps());
+    }
+
     public void testNoUseDoesNotCountWallTime() {
         UsageThresholdNotifications.Timeline t = timeline(1000, 100000);
         t.event(1100, Event.ACTIVITY_RESUMED, "other.app", "Other");
@@ -148,7 +177,7 @@ public final class UsageThresholdNotificationsTest extends InstrumentationTestCa
     }
 
     public void testStaleAccountAndPermissionRevocationCannotPost() {
-        UsageThresholdNotifications.enable(context, friend, "usage.fixture", 1);
+        watch(midnight());
         Map<String, ?> before = settings.getAll();
         UsageThresholdNotifications.check(context, "another_account.db");
         assertEquals(before, settings.getAll());
@@ -373,10 +402,14 @@ public final class UsageThresholdNotificationsTest extends InstrumentationTestCa
     }
 
     private void watch(long enabledAt) {
-        UsageThresholdNotifications.enable(context, friend, "usage.fixture", 1);
-        assertTrue(new UsageWatchPreferences(settings).put(new UsageWatchPreferences.Rule(
-                friend, "usage.fixture", 1, enabledAt, 0, 0,
-                UsageThresholdNotifications.day(enabledAt), "watching")));
+        synchronized (UsageThresholdNotifications.class) {
+            UsageThresholdNotifications.enable(context, friend, "usage.fixture", 1);
+            // These tests inject time and usage. A real periodic run must not update the same fixture.
+            context.getSystemService(android.app.job.JobScheduler.class).cancel(UsageThresholdNotifications.JOB_ID);
+            assertTrue(new UsageWatchPreferences(settings).put(new UsageWatchPreferences.Rule(
+                    friend, "usage.fixture", 1, enabledAt, 0, 0,
+                    UsageThresholdNotifications.day(enabledAt), "watching")));
+        }
     }
 
     private void selectExtension(int minutes, long since) {

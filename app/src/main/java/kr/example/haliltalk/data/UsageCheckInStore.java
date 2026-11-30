@@ -85,6 +85,18 @@ public final class UsageCheckInStore {
         return save("usage_followups", friend, pkg, day, body, created);
     }
 
+    /** Only the most recent untouched question can receive an opt-in automatic nudge. */
+    public long unansweredSince(long friend, String pkg, String day) {
+        try (Cursor row = db.rawQuery("SELECT m.created FROM usage_checkins u"
+                + " JOIN messages m ON m.id=u.message AND m.friend=u.friend"
+                + " WHERE u.friend=? AND u.package=? AND u.day=?"
+                + " AND m.id=(SELECT MAX(id) FROM messages WHERE friend=u.friend)"
+                + " AND NOT EXISTS(SELECT 1 FROM usage_followups f WHERE f.day=u.day AND f.package=u.package)",
+                new String[]{Long.toString(friend), pkg, day})) {
+            return row.moveToFirst() ? row.getLong(0) : -1;
+        }
+    }
+
     private Saved save(String table, long friend, String pkg, String day, String body, long created) {
         db.beginTransaction();
         try {
