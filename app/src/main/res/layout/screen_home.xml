@@ -71,6 +71,9 @@
             </LinearLayout>
             <LinearLayout android:id="@+id/friend_list" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical"/>
+            <Button android:id="@+id/home_usage_reward" style="@style/CompactAction"
+                android:layout_marginTop="8dp" android:text="@string/usage_reward_open"
+                android:visibility="gone"/>
         </LinearLayout>
     </ScrollView>
     <include layout="@layout/bottom_navigation"/>

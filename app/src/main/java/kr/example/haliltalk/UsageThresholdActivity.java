@@ -19,6 +19,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import kr.example.haliltalk.data.UsageRewardStore;
 import kr.example.haliltalk.auth.AccountSession;
 import kr.example.haliltalk.data.FriendsDatabase;
 import kr.example.haliltalk.data.UsageGoalConversationStore;
@@ -27,15 +30,18 @@ import kr.example.haliltalk.data.UsageGoalConversationStore;
 public final class UsageThresholdActivity extends FeatureActivity {
     static final String ONBOARDING = "usage_onboarding";
     static final String ACCOUNT = "usage_account";
+    static final String REWARDS = "usage_rewards";
     private final List<Long> friends = new ArrayList<>();
     private final List<String> packages = new ArrayList<>(), names = new ArrayList<>();
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Spinner app;
     private NumberPicker hours, minutes;
+    private android.widget.CheckBox askAgain;
     private SharedPreferences settings;
     private String account;
     private long generation, selectedFriend;
     private boolean onboarding, ready, permissionRequested;
+    private int rewardRequest;
     AlertDialog confirmation;
     private final SharedPreferences.OnSharedPreferenceChangeListener changed =
             (preferences, key) -> runOnUiThread(() -> { if (ready && validSession()) render(); });
@@ -55,6 +61,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
         app = findViewById(R.id.usage_friend);
         hours = findViewById(R.id.usage_hours);
         minutes = findViewById(R.id.usage_minutes);
+        askAgain = findViewById(R.id.usage_ask_again);
         hours.setMinValue(0);
         hours.setMaxValue(UsageThresholdNotifications.MAX_MINUTES / 60);
         hours.setWrapSelectorWheel(false);
@@ -72,6 +79,14 @@ public final class UsageThresholdActivity extends FeatureActivity {
         }
         long requested = state == null ? getIntent().getLongExtra("friend_id", 0)
                 : state.getLong("usage_friend_id");
+        if (requested == 0 && getIntent().getBooleanExtra(REWARDS, false)) {
+            for (int i = 0; i < friends.size(); i++) {
+                if (UsageThresholdNotifications.configuredMinutes(this, friends.get(i), packages.get(i)) > 0) {
+                    requested = friends.get(i);
+                    break;
+                }
+            }
+        }
         int position = friends.indexOf(requested);
         if (onboarding && position < 0) { finish(); return; }
         app.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names));
@@ -81,6 +96,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
         if (state != null) {
             hours.setValue(state.getInt("usage_hours"));
             minutes.setValue(state.getInt("usage_minutes"));
+            askAgain.setChecked(state.getBoolean("usage_ask_again_draft"));
             permissionRequested = state.getBoolean("usage_permission_requested");
         }
         app.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -91,6 +107,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
                     findViewById(R.id.usage_time_error).setVisibility(View.GONE);
                 }
                 render();
+                loadReward(false);
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
@@ -106,6 +123,12 @@ public final class UsageThresholdActivity extends FeatureActivity {
             }
         });
         findViewById(R.id.usage_check).setOnClickListener(v -> check());
+        findViewById(R.id.usage_reward_claim).setOnClickListener(v -> loadReward(true));
+        if (getIntent().getBooleanExtra(REWARDS, false)) {
+            View card = findViewById(R.id.usage_reward_card);
+            card.post(() -> card.requestRectangleOnScreen(
+                    new android.graphics.Rect(0,0,card.getWidth(),card.getHeight()), true));
+        }
         findViewById(R.id.usage_open_app).setOnClickListener(v -> {
             int index = app.getSelectedItemPosition();
             if (!validSelection(index)) return;
@@ -119,7 +142,8 @@ public final class UsageThresholdActivity extends FeatureActivity {
     }
 
     private boolean validSession() {
-        return AccountSession.isEntered(this) && account.equals(AccountSession.databaseName(this))
+        return AccountSession.isEntered(this) && !AccountSession.isAuthenticating()
+                && account.equals(AccountSession.databaseName(this))
                 && generation == AccountSession.generation();
     }
 
@@ -134,6 +158,8 @@ public final class UsageThresholdActivity extends FeatureActivity {
         int value = saved > 0 ? saved : UsageThresholdNotifications.DEFAULT_MINUTES;
         hours.setValue(value / 60);
         minutes.setValue(value % 60);
+        askAgain.setChecked(index >= 0 && UsageThresholdNotifications.asksAgain(
+                this, selectedFriend, packages.get(index)));
     }
 
     private void clearTimeError() {
@@ -172,6 +198,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
         int selected = app.getSelectedItemPosition();
         if (!validSelection(selected)) return;
         int value = hours.getValue() * 60 + minutes.getValue();
+        boolean followUp = askAgain.isChecked();
         TextView error = findViewById(R.id.usage_time_error);
         if (value < UsageThresholdNotifications.MIN_MINUTES) {
             error.setText(R.string.usage_time_zero);
@@ -187,21 +214,23 @@ public final class UsageThresholdActivity extends FeatureActivity {
             return;
         }
         if (onboarding) {
-            saveTime(selected, value);
+            saveTime(selected, value, followUp);
         } else {
             confirmation = new AlertDialog.Builder(this).setTitle(R.string.usage_enable)
                     .setMessage(getString(R.string.usage_confirm, names.get(selected), value))
                     .setNegativeButton(R.string.cancel_action, null)
                     .setPositiveButton(R.string.usage_set_time,
-                            (dialog, which) -> saveTime(selected, value)).show();
+                            (dialog, which) -> saveTime(selected, value, followUp)).show();
         }
     }
 
-    private void saveTime(int selected, int value) {
+    private void saveTime(int selected, int value, boolean followUp) {
         if (!validSelection(selected)) { finish(); return; }
         try {
             UsageThresholdNotifications.enable(this, friends.get(selected), packages.get(selected), value);
-            if (onboarding) finish(); else render();
+            UsageThresholdNotifications.setAskAgain(this, friends.get(selected), packages.get(selected), followUp);
+            if (onboarding) finish();
+            else { render(); loadReward(false); }
         } catch (SecurityException | IllegalStateException | IllegalArgumentException error) {
             new AlertDialog.Builder(this).setMessage(R.string.usage_enable_failed)
                     .setPositiveButton(android.R.string.ok, null).show();
@@ -223,6 +252,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
             state.putLong("usage_friend_id", selectedFriend);
             state.putInt("usage_hours", hours.getValue());
             state.putInt("usage_minutes", minutes.getValue());
+            state.putBoolean("usage_ask_again_draft", askAgain.isChecked());
             state.putBoolean("usage_permission_requested", permissionRequested);
         }
         super.onSaveInstanceState(state);
@@ -234,6 +264,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
         settings.registerOnSharedPreferenceChangeListener(changed);
         UsageThresholdNotifications.reschedule(this);
         render();
+        loadReward(false);
     }
 
     @Override protected void onPause() {
@@ -257,10 +288,12 @@ public final class UsageThresholdActivity extends FeatureActivity {
         boolean selected = validSelection(index);
         String pkg = selected ? packages.get(index) : "";
         long friend = selected ? friends.get(index) : 0;
-        boolean enabled = selected && UsageThresholdNotifications.configuredMinutes(this, friend, pkg) > 0;
+        int saved = selected ? UsageThresholdNotifications.configuredMinutes(this, friend, pkg) : 0;
+        boolean enabled = saved > 0;
         boolean notifications = UsageThresholdNotifications.notificationsEnabled(this);
         boolean usage = UsageThresholdNotifications.hasUsageAccess(this);
         findViewById(R.id.usage_enable).setEnabled(selected);
+        askAgain.setEnabled(selected);
         updateSaveLabel();
         findViewById(R.id.usage_disable).setEnabled(enabled);
         findViewById(R.id.usage_check).setEnabled(enabled && notifications && usage);
@@ -273,6 +306,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
         findViewById(R.id.usage_empty).setVisibility(friends.isEmpty() ? View.VISIBLE : View.GONE);
         findViewById(R.id.usage_later).setVisibility(onboarding ? View.VISIBLE : View.GONE);
         findViewById(R.id.usage_settings_details).setVisibility(onboarding ? View.GONE : View.VISIBLE);
+        findViewById(R.id.usage_reward_card).setVisibility(!onboarding && selected ? View.VISIBLE : View.GONE);
         findViewById(R.id.usage_friend_label).setVisibility(onboarding ? View.GONE : View.VISIBLE);
         app.setVisibility(onboarding ? View.GONE : View.VISIBLE);
         findViewById(R.id.usage_instructions).setVisibility(onboarding ? View.GONE : View.VISIBLE);
@@ -298,6 +332,65 @@ public final class UsageThresholdActivity extends FeatureActivity {
                 : getString(R.string.usage_seconds, used / 1000);
         ((TextView)findViewById(R.id.usage_status)).setText(
                 getString(R.string.usage_status_body, status, amount));
+    }
+
+    private void loadReward(boolean claim) {
+        int index = app.getSelectedItemPosition();
+        if (onboarding || !validSelection(index)) return;
+        TextView status = findViewById(R.id.usage_reward_status);
+        TextView claimButton = findViewById(R.id.usage_reward_claim);
+        claimButton.setVisibility(View.GONE);
+        if (!claim) status.setText(R.string.usage_reward_checking);
+        int request = ++rewardRequest;
+        long friend = friends.get(index);
+        String pkg = packages.get(index);
+        worker.execute(() -> {
+            if (!validSession()) return;
+            ZoneId zone = ZoneId.systemDefault();
+            LocalDate today = LocalDate.now(zone), yesterday = today.minusDays(1);
+            int target = 0;
+            long measured = -1;
+            UsageRewardStore.Result result = UsageRewardStore.Result.UNKNOWN;
+            boolean paid = false;
+            try (FriendsDatabase helper = new FriendsDatabase(this)) {
+                android.database.sqlite.SQLiteDatabase db = helper.getWritableDatabase();
+                if (!validSession() || !getDatabasePath(account).getAbsolutePath().equals(db.getPath())) return;
+                UsageRewardStore rewards = new UsageRewardStore(db);
+                target = rewards.target(friend, pkg, yesterday, zone.getId());
+                if (target > 0) measured = UsageThresholdNotifications.rewardUsageMillis(this, pkg,
+                        yesterday.atStartOfDay(zone).toInstant().toEpochMilli(),
+                        today.atStartOfDay(zone).toInstant().toEpochMilli());
+                if (!validSession() || !zone.equals(ZoneId.systemDefault()) || !today.equals(LocalDate.now(zone))) return;
+                if (!UsageThresholdNotifications.hasUsageAccess(this)) measured = -1;
+                if (claim && measured >= 0 && UsageThresholdNotifications.hasUsageAccess(this))
+                    paid = rewards.claim(friend, pkg, today, yesterday, zone.getId(), measured);
+                result = rewards.result(friend, pkg, today, yesterday, zone.getId(), measured);
+            } catch (android.database.sqlite.SQLiteException unavailable) {
+                // A failed read or rolled-back claim must never look like a successful day.
+            }
+            UsageRewardStore.Result display = result;
+            long seconds = measured < 0 ? 0 : (measured + 999) / 1000;
+            int minutes = target;
+            boolean credited = paid;
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || !validSession() || request != rewardRequest) return;
+                if (credited) status.setText(getString(R.string.usage_reward_success, UsageRewardStore.COINS));
+                else switch (display) {
+                    case AVAILABLE:
+                        status.setText(getString(R.string.usage_reward_under, minutes, seconds/60, seconds%60));
+                        claimButton.setText(getString(R.string.usage_reward_claim, UsageRewardStore.COINS));
+                        claimButton.setVisibility(View.VISIBLE);
+                        break;
+                    case OVER:
+                        status.setText(getString(R.string.usage_reward_over, minutes, seconds/60, seconds%60));
+                        break;
+                    case CLAIMED: status.setText(R.string.usage_reward_claimed); break;
+                    case BALANCE_LIMIT: status.setText(R.string.usage_reward_wallet_full); break;
+                    case NOT_ENROLLED: status.setText(R.string.usage_reward_not_started); break;
+                    default: status.setText(R.string.usage_reward_unknown); break;
+                }
+            });
+        });
     }
 
     private String todayStatus(int friend) {

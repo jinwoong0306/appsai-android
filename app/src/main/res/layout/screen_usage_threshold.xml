@@ -40,10 +40,22 @@
             </LinearLayout>
             <TextView android:id="@+id/usage_time_error" style="@style/BodyText"
                 android:accessibilityLiveRegion="polite" android:visibility="gone"/>
+            <CheckBox android:id="@+id/usage_ask_again" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="48dp"
+                android:text="@string/usage_ask_again" android:saveEnabled="false"/>
             <Button android:id="@+id/usage_permission" style="@style/SecondaryButton"/>
             <Button android:id="@+id/usage_enable" style="@style/PrimaryButton" android:text="@string/usage_enable"/>
             <Button android:id="@+id/usage_later" style="@style/SecondaryButton"
                 android:text="@string/usage_later" android:visibility="gone"/>
+            <LinearLayout android:id="@+id/usage_reward_card" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp"
+                android:layout_marginTop="12dp" android:background="@drawable/bg_card">
+                <TextView style="@style/SectionTitle" android:text="@string/usage_reward_open"/>
+                <TextView android:id="@+id/usage_reward_status" style="@style/BodyText"
+                    android:text="@string/usage_reward_checking" android:accessibilityLiveRegion="polite"/>
+                <Button android:id="@+id/usage_reward_claim" style="@style/PrimaryButton"
+                    android:visibility="gone"/>
+            </LinearLayout>
             <LinearLayout android:id="@+id/usage_settings_details"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical">

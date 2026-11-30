@@ -129,6 +129,10 @@ public class MainActivity extends Activity {
         Button addFriend=findViewById(R.id.home_new_friend);
         ReferenceActions.label(addFriend,R.string.home_new_friend,R.drawable.ic_reference_add);
         addFriend.setOnClickListener(v->startNewFriend());
+        View reward=findViewById(R.id.home_usage_reward);
+        updateUsageRewardLink();
+        reward.setOnClickListener(v->startActivity(new Intent(this,UsageThresholdActivity.class)
+                .putExtra(UsageThresholdActivity.REWARDS,true)));
         // [U3/U6 | 지속 사용 진입] 현재 계정의 실제 기록만 표시한다.
         findViewById(R.id.home_journey).setOnClickListener(v->{
             renderJourneySummary();
@@ -794,7 +798,14 @@ public class MainActivity extends Activity {
         startActivity(new Intent(this,LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));finish();
     }
-    @Override protected void onResume(){super.onResume();resumed=true;markVisibleChatRead();openUsageOnboarding();}
+    @Override protected void onResume(){super.onResume();resumed=true;markVisibleChatRead();openUsageOnboarding();updateUsageRewardLink();}
+
+    private void updateUsageRewardLink(){
+        View link=findViewById(R.id.home_usage_reward);
+        if(showingHome&&link!=null&&openedDatabase!=null
+                &&openedDatabase.equals(kr.example.haliltalk.auth.AccountSession.databaseName(this)))
+            link.setVisibility(UsageThresholdNotifications.enabledRuleCount(this)>0?View.VISIBLE:View.GONE);
+    }
     @Override protected void onPause(){resumed=false;super.onPause();}
     @Override protected void onStop(){if(chatController!=null)chatController.removeListener(chatChanged);super.onStop();}
     @Override protected void onDestroy(){
