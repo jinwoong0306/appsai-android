@@ -18,12 +18,19 @@ final class ReferenceActions {
         });
     }
 
+    @SuppressWarnings("deprecation")
     static void systemBars(android.app.Activity activity) {
+        boolean dark=KoreanUi.isDark(activity);
+        android.view.View decor=activity.getWindow().getDecorView();
+        int flags=android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                |android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int visibility=decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(dark?visibility&~flags:visibility|flags);
         if(android.os.Build.VERSION.SDK_INT>=30){
             int mask=android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                     |android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            activity.getWindow().getInsetsController().setSystemBarsAppearance(
-                    activity.getResources().getBoolean(R.bool.light_system_bars)?mask:0,mask);
+            android.view.WindowInsetsController controller=activity.getWindow().getInsetsController();
+            if(controller!=null)controller.setSystemBarsAppearance(dark?0:mask,mask);
         }
     }
 

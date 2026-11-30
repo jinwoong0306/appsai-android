@@ -1,6 +1,8 @@
 <resources>
     <string-array name="accessory_slot_names"><item>머리</item><item>얼굴</item><item>목·몸</item><item>등</item><item>손소품</item></string-array>
     <string name="settings_title">설정</string>
+    <string name="switch_to_light">라이트 모드로 전환</string>
+    <string name="switch_to_dark">다크 모드로 전환</string>
     <string name="customize_title">친구 꾸미기</string>
     <string name="customize_select">꾸밀 친구</string>
     <string name="customize_reset">변경 취소</string>

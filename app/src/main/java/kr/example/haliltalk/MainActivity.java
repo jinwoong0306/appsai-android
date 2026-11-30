@@ -21,7 +21,7 @@ import kr.example.haliltalk.ai.ChatController;
 import kr.example.haliltalk.shop.DemoShopStore;
 
 public class MainActivity extends Activity {
-    @Override protected void attachBaseContext(Context base){super.attachBaseContext(KoreanUi.context(base));}
+    @Override protected void attachBaseContext(Context base){super.attachBaseContext(KoreanUi.activityContext(base));}
     private String openedDatabase;
     private boolean resumed;
     private long displayedMessageId;
@@ -86,6 +86,7 @@ public class MainActivity extends Activity {
         super.setContentView(layout);
         View content=((ViewGroup)findViewById(android.R.id.content)).getChildAt(0);
         AdaptiveLayout.bind(content,findViewById(R.id.bottom_navigation));
+        ReferenceActions.systemBars(this);
     }
     @Override protected void onSaveInstanceState(Bundle state){
         if(db==null){super.onSaveInstanceState(state);return;}
@@ -121,6 +122,13 @@ public class MainActivity extends Activity {
         ((CharacterView)findViewById(R.id.home_hero_video)).setAppearance("video","none","none","none");
         ((CharacterView)findViewById(R.id.home_hero_fitness)).setAppearance("fitness","none","none","none");
         findViewById(R.id.home_help).setOnClickListener(v->HelpGuide.show(this,"home"));
+        boolean dark=KoreanUi.isDark(this);
+        android.widget.ImageButton theme=findViewById(R.id.home_theme);
+        theme.setImageResource(dark?R.drawable.ic_theme_sun:R.drawable.ic_theme_moon);
+        String themeAction=getString(dark?R.string.switch_to_light:R.string.switch_to_dark);
+        theme.setContentDescription(themeAction);
+        theme.setTooltipText(themeAction);
+        theme.setOnClickListener(v->{KoreanUi.setDark(this,!dark);recreate();});
         findViewById(R.id.home_guide_start).setOnClickListener(v->HelpGuide.show(this,"home"));
         findViewById(R.id.home_guide_skip).setOnClickListener(v->{
             HelpGuide.skipHome(this);showWelcomeIfNeeded();
@@ -239,7 +247,8 @@ public class MainActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
-        if(focused&&showingHome){ReferenceActions.systemBars(this);renderJourneySummary();showWelcomeIfNeeded();}
+        if(focused)ReferenceActions.systemBars(this);
+        if(focused&&showingHome){renderJourneySummary();showWelcomeIfNeeded();}
         else if(focused&&!showingApps&&!showingCharacter)markVisibleChatRead();
     }
     void showWelcomeIfNeeded(){

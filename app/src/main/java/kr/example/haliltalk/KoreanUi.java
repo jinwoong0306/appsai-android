@@ -15,12 +15,34 @@ import java.util.Locale;
 final class KoreanUi {
     private KoreanUi(){}
 
+    static Context activityContext(Context base){
+        int mode=base.getSharedPreferences("appearance_settings",Context.MODE_PRIVATE)
+                .getInt("night_mode",Configuration.UI_MODE_NIGHT_UNDEFINED);
+        return context(base,mode);
+    }
+
+    static boolean isDark(Context context){
+        return (context.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)
+                ==Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    static void setDark(Context context,boolean dark){
+        context.getSharedPreferences("appearance_settings",Context.MODE_PRIVATE).edit()
+                .putInt("night_mode",dark?Configuration.UI_MODE_NIGHT_YES:Configuration.UI_MODE_NIGHT_NO).apply();
+    }
+
     static Context context(Context base){
+        return context(base,Configuration.UI_MODE_NIGHT_UNDEFINED);
+    }
+
+    private static Context context(Context base,int mode){
         // 일부 기본 날짜 선택기의 제목은 Context 대신 프로세스 기본 Locale을 참조한다.
         // 앱 안에서만 한국어로 맞추며 기기의 언어·시간대 설정은 바꾸지 않는다.
         Locale.setDefault(Locale.KOREA);
         Configuration configuration=new Configuration(base.getResources().getConfiguration());
         configuration.setLocale(Locale.KOREA);
+        if(mode!=Configuration.UI_MODE_NIGHT_UNDEFINED)
+            configuration.uiMode=(configuration.uiMode&~Configuration.UI_MODE_NIGHT_MASK)|mode;
         return base.createConfigurationContext(configuration);
     }
 

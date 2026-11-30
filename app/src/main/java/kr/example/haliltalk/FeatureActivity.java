@@ -11,7 +11,7 @@ import android.view.WindowInsets;
 /** Insets and return routing shared by the settings, wardrobe and shop screens. */
 public abstract class FeatureActivity extends Activity {
     @Override protected void attachBaseContext(android.content.Context base){
-        super.attachBaseContext(KoreanUi.context(base));
+        super.attachBaseContext(KoreanUi.activityContext(base));
     }
     private String openedDatabase;
     @Override public void onCreate(Bundle state) {
@@ -30,10 +30,16 @@ public abstract class FeatureActivity extends Activity {
         }
     }
 
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if(focused)ReferenceActions.systemBars(this);
+    }
+
     @Override public void setContentView(int layout) {
         super.setContentView(layout);
         View root = ((ViewGroup)findViewById(android.R.id.content)).getChildAt(0);
         AdaptiveLayout.bind(root,findViewById(R.id.bottom_navigation));
+        ReferenceActions.systemBars(this);
         View help=findViewById(R.id.feature_help);
         if(help!=null){
             String topic=layout==R.layout.screen_customization?"wardrobe":
