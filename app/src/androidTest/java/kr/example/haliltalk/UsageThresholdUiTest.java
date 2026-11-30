@@ -70,6 +70,54 @@ public final class UsageThresholdUiTest extends GuestActivityTestCase {
     private NumberPicker hours() { return screen.findViewById(R.id.usage_hours); }
     private NumberPicker minutes() { return screen.findViewById(R.id.usage_minutes); }
 
+    public void testUsageInfoOpensGuideAndLeavesEditorClosed() throws Exception {
+        long id = friend("qa.usage.info", "안내 확인 친구");
+        open(id, false);
+        getInstrumentation().runOnMainSync(() -> {
+            assertFalse(minutes().isShown());
+            assertEquals("시간 정하기", ((TextView)screen.findViewById(R.id.usage_edit)).getText());
+            assertTrue(screen.findViewById(R.id.usage_help).performClick());
+        });
+        HelpGuide guide = (HelpGuide)screen.getFragmentManager().findFragmentByTag(HelpGuide.TAG);
+        assertNotNull("The info button must open the existing guide", guide);
+        awaitWindowFocus(guide.getDialog().getWindow());
+        getInstrumentation().runOnMainSync(() -> {
+            android.app.Dialog dialog = guide.getDialog();
+            assertEquals("사용 시간 안내", ((TextView)dialog.findViewById(R.id.help_title)).getText());
+            assertTrue(dialog.findViewById(R.id.help_usage_body).isShown());
+            assertFalse(dialog.findViewById(R.id.help_questions).isShown());
+        });
+        EnhancementCapture.captureDisplay(getInstrumentation(), guide.getDialog().getWindow(),
+                "time-help", "usage-time-ui");
+        getInstrumentation().runOnMainSync(() -> guide.getDialog().findViewById(R.id.help_close).performClick());
+        awaitWindowFocus(screen.getWindow());
+        getInstrumentation().runOnMainSync(() -> assertFalse(minutes().isShown()));
+    }
+
+    public void testUnverifiableYesterdayShowsNoClaimButton() throws Exception {
+        long id = friend("qa.unverifiable.reward", "보상 검증 친구");
+        java.time.LocalDate yesterday = java.time.LocalDate.now().minusDays(1);
+        kr.example.haliltalk.data.UsageRewardStore rewards =
+                new kr.example.haliltalk.data.UsageRewardStore(helper.getWritableDatabase());
+        rewards.setTomorrow(id, "qa.unverifiable.reward", yesterday.minusDays(1),
+                java.time.ZoneId.systemDefault().getId(), 30);
+        rewards.markGap("qa.unverifiable.reward", yesterday);
+        open(id,false);
+        TextView status = screen.findViewById(R.id.usage_reward_status);
+        long until = android.os.SystemClock.uptimeMillis()+5000;
+        while (context.getString(R.string.usage_reward_checking).contentEquals(status.getText())
+                && android.os.SystemClock.uptimeMillis()<until) {
+            android.os.SystemClock.sleep(50);
+            getInstrumentation().waitForIdleSync();
+        }
+        getInstrumentation().runOnMainSync(() -> {
+            assertEquals(context.getString(R.string.usage_reward_unknown),status.getText().toString());
+            assertEquals(View.GONE, screen.findViewById(R.id.usage_reward_claim).getVisibility());
+        });
+        EnhancementCapture.captureDisplay(getInstrumentation(), screen.getWindow(),
+                "yesterday-unknown", "usage-reward-ui");
+    }
+
     private void recreatePicker() throws Exception {
         Instrumentation.ActivityMonitor restored = getInstrumentation().addMonitor(
                 UsageThresholdActivity.class.getName(), null, false);
@@ -205,12 +253,17 @@ public final class UsageThresholdUiTest extends GuestActivityTestCase {
         open(second, false);
         getInstrumentation().runOnMainSync(() -> {
             assertEquals("UI 시간 둘째 친구", ((Spinner)screen.findViewById(R.id.usage_friend)).getSelectedItem());
+            assertEquals("2시간 1분", ((TextView)screen.findViewById(R.id.usage_saved_time)).getText());
+            assertEquals("시간 바꾸기", ((TextView)screen.findViewById(R.id.usage_edit)).getText());
+            assertFalse(minutes().isShown());
+            assertTrue(screen.findViewById(R.id.usage_edit).performClick());
+            assertTrue(minutes().isShown());
             assertEquals(2, hours().getValue()); assertEquals(1, minutes().getValue());
             hours().setValue(0); minutes().setValue(1);
             assertEquals(0, hours().getValue()); assertEquals(1, minutes().getValue());
             screen.findViewById(R.id.usage_enable).performClick();
             assertNotNull(screen.confirmation);
-            assertEquals(context.getString(R.string.usage_confirm, "UI 시간 둘째 친구", 1),
+            assertEquals("UI 시간 둘째 친구 · 하루 1분",
                     ((TextView)screen.confirmation.findViewById(android.R.id.message)).getText().toString());
             assertEquals("A new value is not saved before confirmation", 121,
                     UsageThresholdNotifications.configuredMinutes(context, second, secondPkg));
@@ -224,6 +277,8 @@ public final class UsageThresholdUiTest extends GuestActivityTestCase {
         assertEquals(1, UsageThresholdNotifications.configuredMinutes(context, second, secondPkg));
         assertEquals(67, UsageThresholdNotifications.configuredMinutes(context, first, firstPkg));
         getInstrumentation().runOnMainSync(() -> {
+            assertFalse(minutes().isShown());
+            assertEquals("1분", ((TextView)screen.findViewById(R.id.usage_saved_time)).getText());
             Spinner picker = screen.findViewById(R.id.usage_friend);
             for (int index = 0; index < picker.getCount(); index++) {
                 if ("UI 시간 첫 친구".equals(picker.getItemAtPosition(index))) picker.setSelection(index);
