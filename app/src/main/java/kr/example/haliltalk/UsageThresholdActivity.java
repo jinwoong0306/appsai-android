@@ -57,6 +57,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
         settings = UsageThresholdNotifications.preferences(this);
         setContentView(R.layout.screen_usage_threshold);
         findViewById(R.id.usage_back).setOnClickListener(v -> finish());
+        findViewById(R.id.usage_help).setOnClickListener(v -> HelpGuide.show(this,"usage"));
         findViewById(R.id.usage_edit).setOnClickListener(v -> {
             loadSelectedTime();
             editing = true;
