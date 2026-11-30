@@ -40,7 +40,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
     private SharedPreferences settings;
     private String account;
     private long generation, selectedFriend;
-    private boolean onboarding, ready, permissionRequested;
+    private boolean onboarding, editing, ready, permissionRequested;
     private int rewardRequest;
     AlertDialog confirmation;
     private final SharedPreferences.OnSharedPreferenceChangeListener changed =
@@ -57,6 +57,17 @@ public final class UsageThresholdActivity extends FeatureActivity {
         settings = UsageThresholdNotifications.preferences(this);
         setContentView(R.layout.screen_usage_threshold);
         findViewById(R.id.usage_back).setOnClickListener(v -> finish());
+        findViewById(R.id.usage_edit).setOnClickListener(v -> {
+            loadSelectedTime();
+            editing = true;
+            render();
+        });
+        findViewById(R.id.usage_cancel_edit).setOnClickListener(v -> {
+            editing = false;
+            loadSelectedTime();
+            clearTimeError();
+            render();
+        });
         findViewById(R.id.usage_later).setOnClickListener(v -> finish());
         app = findViewById(R.id.usage_friend);
         hours = findViewById(R.id.usage_hours);
@@ -94,6 +105,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
         selectedFriend = friends.isEmpty() ? 0 : friends.get(Math.max(0, position));
         loadSelectedTime();
         if (state != null) {
+            editing = state.getBoolean("usage_editing");
             hours.setValue(state.getInt("usage_hours"));
             minutes.setValue(state.getInt("usage_minutes"));
             askAgain.setChecked(state.getBoolean("usage_ask_again_draft"));
@@ -103,6 +115,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int index, long id) {
                 if (friends.get(index) != selectedFriend) {
                     selectedFriend = friends.get(index);
+                    editing = false;
                     loadSelectedTime();
                     findViewById(R.id.usage_time_error).setVisibility(View.GONE);
                 }
@@ -170,7 +183,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
     private void updateSaveLabel() {
         TextView save=findViewById(R.id.usage_enable);
         int h=hours.getValue(),m=minutes.getValue();
-        if (!onboarding) save.setText(R.string.usage_enable);
+        if (!onboarding) save.setText(R.string.usage_save_time);
         else if (h==0 && m==0) save.setText(R.string.usage_set_time);
         else if (h==0) save.setText(getString(R.string.usage_set_minutes,m));
         else if (m==0) save.setText(getString(R.string.usage_set_hours,h));
@@ -216,8 +229,9 @@ public final class UsageThresholdActivity extends FeatureActivity {
         if (onboarding) {
             saveTime(selected, value, followUp);
         } else {
-            confirmation = new AlertDialog.Builder(this).setTitle(R.string.usage_enable)
-                    .setMessage(getString(R.string.usage_confirm, names.get(selected), value))
+            confirmation = new AlertDialog.Builder(this).setTitle(R.string.usage_save_time)
+                    .setMessage(getString(R.string.usage_confirm, names.get(selected),
+                            formatTime(value)))
                     .setNegativeButton(R.string.cancel_action, null)
                     .setPositiveButton(R.string.usage_set_time,
                             (dialog, which) -> saveTime(selected, value, followUp)).show();
@@ -230,7 +244,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
             UsageThresholdNotifications.enable(this, friends.get(selected), packages.get(selected), value);
             UsageThresholdNotifications.setAskAgain(this, friends.get(selected), packages.get(selected), followUp);
             if (onboarding) finish();
-            else { render(); loadReward(false); }
+            else { editing = false; render(); loadReward(false); }
         } catch (SecurityException | IllegalStateException | IllegalArgumentException error) {
             new AlertDialog.Builder(this).setMessage(R.string.usage_enable_failed)
                     .setPositiveButton(android.R.string.ok, null).show();
@@ -249,6 +263,7 @@ public final class UsageThresholdActivity extends FeatureActivity {
         state.putLong("usage_generation", generation);
         state.putInt("usage_process", android.os.Process.myPid());
         if (ready) {
+            state.putBoolean("usage_editing", editing);
             state.putLong("usage_friend_id", selectedFriend);
             state.putInt("usage_hours", hours.getValue());
             state.putInt("usage_minutes", minutes.getValue());
@@ -299,17 +314,23 @@ public final class UsageThresholdActivity extends FeatureActivity {
         findViewById(R.id.usage_check).setEnabled(enabled && notifications && usage);
         findViewById(R.id.usage_open_app).setEnabled(selected);
         TextView permission = findViewById(R.id.usage_permission);
-        permission.setText(!notifications ? R.string.delay_allow_notifications
-                : !usage ? R.string.delay_allow_usage : R.string.usage_permissions_ready);
-        permission.setEnabled(!notifications || !usage);
-        permission.setVisibility(onboarding && !permissionRequested ? View.GONE : View.VISIBLE);
+        permission.setText(!notifications ? R.string.delay_allow_notifications : R.string.delay_allow_usage);
+        permission.setVisibility((!notifications || !usage)
+                && (!onboarding || permissionRequested) ? View.VISIBLE : View.GONE);
         findViewById(R.id.usage_empty).setVisibility(friends.isEmpty() ? View.VISIBLE : View.GONE);
         findViewById(R.id.usage_later).setVisibility(onboarding ? View.VISIBLE : View.GONE);
-        findViewById(R.id.usage_settings_details).setVisibility(onboarding ? View.GONE : View.VISIBLE);
-        findViewById(R.id.usage_reward_card).setVisibility(!onboarding && selected ? View.VISIBLE : View.GONE);
+        findViewById(R.id.usage_settings_details).setVisibility(!onboarding && selected && !editing ? View.VISIBLE : View.GONE);
+        findViewById(R.id.usage_reward_card).setVisibility(!onboarding && selected && !editing ? View.VISIBLE : View.GONE);
         findViewById(R.id.usage_friend_label).setVisibility(onboarding ? View.GONE : View.VISIBLE);
         app.setVisibility(onboarding ? View.GONE : View.VISIBLE);
-        findViewById(R.id.usage_instructions).setVisibility(onboarding ? View.GONE : View.VISIBLE);
+        TextView summary = findViewById(R.id.usage_saved_time);
+        summary.setText(enabled ? formatTime(saved) : getString(R.string.usage_time_unset));
+        summary.setVisibility(!onboarding && selected ? View.VISIBLE : View.GONE);
+        TextView edit = findViewById(R.id.usage_edit);
+        edit.setText(enabled ? R.string.usage_edit_existing : R.string.usage_edit_new);
+        edit.setVisibility(!onboarding && selected && !editing ? View.VISIBLE : View.GONE);
+        findViewById(R.id.usage_editor).setVisibility(onboarding || editing ? View.VISIBLE : View.GONE);
+        findViewById(R.id.usage_cancel_edit).setVisibility(editing ? View.VISIBLE : View.GONE);
         TextView question = findViewById(R.id.usage_question);
         question.setVisibility(onboarding ? View.VISIBLE : View.GONE);
         if (onboarding && selected) {
@@ -332,6 +353,13 @@ public final class UsageThresholdActivity extends FeatureActivity {
                 : getString(R.string.usage_seconds, used / 1000);
         ((TextView)findViewById(R.id.usage_status)).setText(
                 getString(R.string.usage_status_body, status, amount));
+    }
+
+    private String formatTime(int value) {
+        int h = value / 60, m = value % 60;
+        if (h == 0) return getString(R.string.usage_duration_minutes, m);
+        if (m == 0) return getString(R.string.usage_duration_hours, h);
+        return getString(R.string.usage_duration_hours_minutes, h, m);
     }
 
     private void loadReward(boolean claim) {
