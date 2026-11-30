@@ -750,6 +750,7 @@ public class MainActivity extends Activity {
     TextView addMessage(LinearLayout parent,String message,boolean user,String name,long created){
         LinearLayout row=(LinearLayout)getLayoutInflater().inflate(R.layout.row_message,parent,false);
         row.setGravity(user?Gravity.END:Gravity.START);
+        row.setPaddingRelative(user?dp(36):0,0,user?0:dp(36),0);
         TextView sender=row.findViewById(R.id.message_sender);
         sender.setVisibility(user?View.GONE:View.VISIBLE);
         if(!user)sender.setText(name);
@@ -758,10 +759,17 @@ public class MainActivity extends Activity {
         TextView timestamp=row.findViewById(R.id.message_time);
         if(created>0)timestamp.setText(homeMessageTime(created));
         else timestamp.setVisibility(View.GONE);
-        if(user)bubble.setContentDescription(getString(R.string.chat_own_message,message));
+        if(user){
+            LinearLayout line=row.findViewById(R.id.message_line);
+            line.bringChildToFront(bubble);
+            LinearLayout.LayoutParams spacing=(LinearLayout.LayoutParams)timestamp.getLayoutParams();
+            spacing.setMarginEnd(spacing.getMarginStart());
+            spacing.setMarginStart(0);
+            timestamp.setLayoutParams(spacing);
+            bubble.setContentDescription(getString(R.string.chat_own_message,message));
+        }
         bubble.setBackgroundResource(user?R.drawable.bg_own_bubble:R.drawable.bg_bubble);
         bubble.setTextColor(getColor(user?R.color.on_primary:R.color.ink));
-        bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels-dp(80));
         parent.addView(row);
         return bubble;
     }

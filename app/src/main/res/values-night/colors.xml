@@ -13,5 +13,9 @@
     <color name="disabled">#44374F</color>
     <color name="disabled_text">#C2AFD1</color>
     <color name="ripple">#409462DB</color>
+    <color name="chat_wall_tint">#E61C1525</color>
+    <color name="chat_metadata">#CFBEDC</color>
+    <color name="chat_incoming">#3D3050</color>
+    <color name="chat_outgoing">#7349B0</color>
     <bool name="light_system_bars">false</bool>
 </resources>

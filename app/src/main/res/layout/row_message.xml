@@ -9,34 +9,41 @@
         android:id="@+id/message_sender"
         style="@style/SecondaryText"
         android:layout_width="wrap_content"
-        android:layout_marginStart="3dp"
-        android:layout_marginBottom="3dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="4dp"
         android:maxLines="1"
         android:ellipsize="end"
-        android:background="@drawable/bg_chat_sender_label"
-        android:paddingStart="5dp" android:paddingEnd="5dp"
-        android:textColor="@color/ink"
-        android:textSize="14sp"
+        android:includeFontPadding="false"
+        android:textColor="@color/chat_metadata"
+        android:textSize="13sp"
         android:textStyle="bold"/>
 
-    <TextView
-        android:id="@+id/message_text"
-        style="@style/BodyText"
+    <LinearLayout
+        android:id="@+id/message_line"
         android:layout_width="wrap_content"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:paddingTop="9dp"
-        android:paddingBottom="9dp"
-        android:background="@drawable/bg_bubble"
-        android:textIsSelectable="true" />
-    <TextView
-        android:id="@+id/message_time"
-        style="@style/SecondaryText"
-        android:layout_width="wrap_content"
-        android:layout_marginTop="2dp"
-        android:background="@drawable/bg_chat_sender_label"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
-        android:textColor="@color/ink"
-        android:textSize="13sp"/>
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="bottom"
+        android:baselineAligned="false">
+        <TextView
+            android:id="@+id/message_text"
+            style="@style/BodyText"
+            android:layout_width="wrap_content"
+            android:layout_weight="1"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
+            android:textIsSelectable="true"/>
+        <TextView
+            android:id="@+id/message_time"
+            style="@style/SecondaryText"
+            android:layout_width="wrap_content"
+            android:layout_marginStart="7dp"
+            android:layout_marginBottom="2dp"
+            android:maxWidth="104dp"
+            android:includeFontPadding="false"
+            android:textColor="@color/chat_metadata"
+            android:textSize="11sp"/>
+    </LinearLayout>
 </LinearLayout>

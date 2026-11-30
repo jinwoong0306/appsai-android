@@ -44,6 +44,8 @@
         <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
             android:src="@drawable/scene_chat" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+        <View android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="@color/chat_wall_tint" android:importantForAccessibility="no"/>
         <ScrollView android:id="@+id/chat_scroll" android:layout_width="match_parent"
             android:layout_height="match_parent" android:fillViewport="true"
             android:defaultFocusHighlightEnabled="false">
