@@ -24,6 +24,7 @@ final class GuideCatalog {
             case "goals":return new String[]{"goals","action","files"};
             case "chat":return new String[]{"chat","unread","goals"};
             case "settings":return new String[]{"files","friend"};
+            case "usage":return new String[0];
             default:throw new IllegalArgumentException("Unknown help topic: "+topic);
         }
     }
@@ -38,6 +39,7 @@ final class GuideCatalog {
             case "goals":return R.string.help_goals_title;
             case "chat":return R.string.help_chat_title;
             case "settings":return R.string.help_settings_title;
+            case "usage":return R.string.help_usage_title;
             default:throw new IllegalArgumentException("Unknown help topic: "+topic);
         }
     }

@@ -143,7 +143,9 @@ public final class HelpGuide extends DialogFragment {
         boolean menu=tutorial==null;
         content.findViewById(R.id.help_normal).setVisibility(zoom?View.GONE:View.VISIBLE);
         content.findViewById(R.id.help_zoom).setVisibility(zoom?View.VISIBLE:View.GONE);
-        content.findViewById(R.id.help_questions).setVisibility(menu?View.VISIBLE:View.GONE);
+        boolean usage="usage".equals(topic);
+        content.findViewById(R.id.help_usage_body).setVisibility(usage?View.VISIBLE:View.GONE);
+        content.findViewById(R.id.help_questions).setVisibility(menu&&!usage?View.VISIBLE:View.GONE);
         content.findViewById(R.id.help_tutorial).setVisibility(menu?View.GONE:View.VISIBLE);
         content.findViewById(R.id.help_controls).setVisibility(menu?View.GONE:View.VISIBLE);
         content.findViewById(R.id.help_skip).setVisibility(

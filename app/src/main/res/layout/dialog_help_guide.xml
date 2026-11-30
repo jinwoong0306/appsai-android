@@ -44,6 +44,12 @@
                     android:id="@+id/help_title"
                     style="@style/SectionTitle"
                     android:layout_marginTop="8dp" />
+                <TextView
+                    android:id="@+id/help_usage_body"
+                    style="@style/BodyText"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/help_usage_body"
+                    android:visibility="gone" />
                 <LinearLayout
                     android:id="@+id/help_questions"
                     android:layout_width="match_parent"
