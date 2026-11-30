@@ -7,15 +7,13 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.view.View;
-import android.view.ViewTreeObserver;
+import android.view.ViewGroup;
 import java.util.ArrayList;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import kr.example.haliltalk.data.FriendsDatabase;
+import kr.example.haliltalk.shop.DemoShopStore;
 
-/** Existing disk-source shop/wardrobe drafts plus the shared tab-return contract. */
+/** Catalog choices and purchases must not save a wardrobe draft. */
 public final class ShopWardrobeFlowTest extends GuestActivityTestCase {
-    private ShopActivity shop;
     private CustomizationActivity wardrobe;
     private SQLiteDatabase friends;
     private final ArrayList<Integer> createdFriends=new ArrayList<>();
@@ -76,82 +74,94 @@ public final class ShopWardrobeFlowTest extends GuestActivityTestCase {
         }finally{getInstrumentation().removeMonitor(monitor);}
     }
 
-    public void testShopResultKeepsDirtyWardrobeAndFriendUntilExplicitSave() throws Throwable {
+    public void testCatalogChoiceKeepsOtherWardrobeDraftAndFriendUntilExplicitSave() throws Throwable {
         friends=new FriendsDatabase(getInstrumentation().getTargetContext()).getWritableDatabase();
         int friend=addFriend("return"),other=addFriend("newest");
         wardrobe=(CustomizationActivity)getInstrumentation().startActivitySync(intent(CustomizationActivity.class).putExtra("friend_id",friend));
         awaitWindowFocus(wardrobe.getWindow());
-        Instrumentation.ActivityMonitor monitor=getInstrumentation().addMonitor(ShopActivity.class.getName(),null,false);
-        try{
-            runTestOnUiThread(()->{
-                wardrobe.appearance[0]="video";wardrobe.scene="park";wardrobe.render();
-                wardrobe.openShop("coffee_cup");
-            });
-            shop=(ShopActivity)getInstrumentation().waitForMonitorWithTimeout(monitor,5000);
-            assertNotNull(shop);awaitWindowFocus(shop.getWindow());
-            assertEquals(friend,shop.getIntent().getIntExtra("friend_id",0));
-            assertEquals("coffee_cup",shop.getIntent().getStringExtra("item_id"));
-            CountDownLatch returned=new CountDownLatch(1);
-            View decor=wardrobe.getWindow().getDecorView();
-            ViewTreeObserver.OnWindowFocusChangeListener listener=focused->{if(focused)returned.countDown();};
-            runTestOnUiThread(()->decor.getViewTreeObserver().addOnWindowFocusChangeListener(listener));
-            try{
-                runTestOnUiThread(()->shop.findViewById(R.id.shop_buy).performClick());
-                assertTrue(returned.await(5,TimeUnit.SECONDS));
-            }finally{runTestOnUiThread(()->decor.getViewTreeObserver().removeOnWindowFocusChangeListener(listener));}
-            getInstrumentation().waitForIdleSync();
-            runTestOnUiThread(()->{
-                assertEquals(friend,wardrobe.friendId);assertEquals("video",wardrobe.appearance[0]);
-                assertEquals("coffee_cup",wardrobe.appearance[5]);assertEquals("park",wardrobe.scene);
-                assertTrue(wardrobe.hasChanges());
-            });
-            assertSaved(friend,"reading","none");
-            assertSaved(other,"reading","none");
-            assertEquals("none",wardrobe.scenePreferences.getString(wardrobe.friendPackage,"none"));
-            EnhancementCapture.capture(getInstrumentation(),wardrobe.getWindow(),"shop-wardrobe-return-keeps-draft");
-            runTestOnUiThread(()->wardrobe.findViewById(R.id.wardrobe_save).performClick());
-            assertSaved(friend,"video","coffee_cup");
-            assertSaved(other,"reading","none");
-            assertEquals("park",wardrobe.scenePreferences.getString(wardrobe.friendPackage,"none"));
-        }finally{getInstrumentation().removeMonitor(monitor);}
+        runTestOnUiThread(()->{
+            wardrobe.appearance[0]="video";wardrobe.scene="park";wardrobe.render();
+            ViewGroup tabs=wardrobe.findViewById(R.id.wardrobe_tabs);
+            assertTrue(tabs.getChildAt(4).performClick());
+            View item=wardrobe.findViewById(R.id.wardrobe_items).findViewWithTag("coffee_cup");
+            assertNotNull(item);assertTrue(item.performClick());
+            assertEquals(friend,wardrobe.friendId);assertEquals("video",wardrobe.appearance[0]);
+            assertEquals("coffee_cup",wardrobe.appearance[5]);assertEquals("park",wardrobe.scene);
+            assertTrue(wardrobe.hasChanges());
+        });
+        assertSaved(friend,"reading","none");
+        assertSaved(other,"reading","none");
+        assertEquals("none",wardrobe.scenePreferences.getString(wardrobe.friendPackage,"none"));
+        EnhancementCapture.capture(getInstrumentation(),wardrobe.getWindow(),"shop-wardrobe-return-keeps-draft");
+        runTestOnUiThread(()->wardrobe.findViewById(R.id.wardrobe_save).performClick());
+        assertSaved(friend,"video","coffee_cup");
+        assertSaved(other,"reading","none");
+        assertEquals("park",wardrobe.scenePreferences.getString(wardrobe.friendPackage,"none"));
     }
 
-    public void testShopTabReturnsToOriginalUnsavedWardrobe() throws Throwable {
-        friends=new FriendsDatabase(getInstrumentation().getTargetContext()).getWritableDatabase();
-        int friend=addFriend("tab-return");
+    public void testLockedCatalogPreviewAndFavoriteDoNotBuyButConfirmationUnlocksDraft() throws Throwable {
+        android.content.Context context=getInstrumentation().getTargetContext();
+        friends=new FriendsDatabase(context).getWritableDatabase();
+        int friend=addFriend("catalog");
         wardrobe=(CustomizationActivity)getInstrumentation().startActivitySync(
                 intent(CustomizationActivity.class).putExtra("friend_id",friend));
         awaitWindowFocus(wardrobe.getWindow());
-        int balance=wardrobe.store.balance();
-        Instrumentation.ActivityMonitor monitor=getInstrumentation().addMonitor(ShopActivity.class.getName(),null,false);
-        try {
-            runTestOnUiThread(()->{
-                wardrobe.appearance[0]="video";wardrobe.scene="park";wardrobe.render();
-                wardrobe.findViewById(R.id.nav_shop).performClick();
-            });
-            shop=(ShopActivity)getInstrumentation().waitForMonitorWithTimeout(monitor,5000);
-            assertNotNull(shop);awaitWindowFocus(shop.getWindow());
-            assertTrue((shop.getIntent().getFlags()&Intent.FLAG_ACTIVITY_NO_ANIMATION)!=0);
-            assertTrue(shop.getIntent().getBooleanExtra("wardrobe_return",false));
-            runTestOnUiThread(()->shop.findViewById(R.id.nav_customize).performClick());
-            awaitWindowFocus(wardrobe.getWindow());
-            getInstrumentation().waitForIdleSync();
-            runTestOnUiThread(()->{
-                assertTrue(shop.isFinishing());assertFalse(wardrobe.isFinishing());
-                assertEquals(friend,wardrobe.friendId);assertEquals("video",wardrobe.appearance[0]);
-                assertEquals("park",wardrobe.scene);assertTrue(wardrobe.hasChanges());
-                assertEquals(balance,wardrobe.store.balance());
-                assertTrue(wardrobe.findViewById(R.id.nav_customize).isSelected());
-                assertEquals(4,((android.widget.LinearLayout)wardrobe.findViewById(R.id.bottom_navigation)).getChildCount());
-            });
-            assertSaved(friend,"reading","none");
-        } finally {getInstrumentation().removeMonitor(monitor);}
+        try(SQLiteDatabase isolated=SQLiteDatabase.create(null)){
+            new FriendsDatabase(context).onCreate(isolated);
+            DemoShopStore initialStore=wardrobe.store;
+            DemoShopStore wallet=new DemoShopStore(isolated);
+            try{
+                runTestOnUiThread(()->{
+                    wardrobe.store=wallet;wardrobe.render();
+                    ViewGroup inventory=wardrobe.findViewById(R.id.wardrobe_items);
+                    View item=inventory.findViewWithTag("crown");
+                    assertNotNull(item);assertTrue(item.performClick());
+                    assertEquals(View.VISIBLE,item.findViewById(R.id.choice_lock).getVisibility());
+                    assertTrue(wardrobe.findViewById(R.id.wardrobe_preview_only).isShown());
+                    assertFalse(wardrobe.hasChanges());
+                    assertEquals(500,wallet.balance());
+                    kr.example.haliltalk.shop.ShopCollectionStore collection=
+                            new kr.example.haliltalk.shop.ShopCollectionStore(friends);
+                    boolean alreadyFavorite=collection.favorites().contains("crown");
+                    try{
+                        View heart=wardrobe.findViewById(R.id.wardrobe_favorite_item);
+                        assertTrue(heart.performClick());
+                        if(alreadyFavorite)assertTrue(heart.performClick());
+                        assertTrue(collection.favorites().contains("crown"));
+                        assertTrue(wardrobe.findViewById(R.id.wardrobe_favorites).performClick());
+                        assertNotNull(inventory.findViewWithTag("crown"));
+                        assertNull(inventory.findViewWithTag("none"));
+                        assertTrue(wardrobe.findViewById(R.id.wardrobe_favorites).performClick());
+                        assertEquals(500,wallet.balance());assertFalse(wallet.owns("crown"));
+                    }finally{collection.setFavorite("crown",alreadyFavorite);}
+                });
+                EnhancementCapture.capture(getInstrumentation(),wardrobe.getWindow(),"wardrobe-locked-preview");
+                runTestOnUiThread(()->{
+                    assertTrue(wardrobe.findViewById(R.id.wardrobe_buy).performClick());
+                    assertTrue(wardrobe.ownershipDialog.isShowing());
+                    wardrobe.ownershipDialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+                    assertEquals(500,wallet.balance());assertFalse(wallet.owns("crown"));
+                    assertTrue(wardrobe.findViewById(R.id.wardrobe_buy).performClick());
+                    wardrobe.ownershipDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+                    assertTrue(wallet.owns("crown"));assertEquals(410,wallet.balance());
+                    assertEquals("crown",wardrobe.appearance[1]);assertTrue(wardrobe.hasChanges());
+                    assertFalse(wardrobe.findViewById(R.id.wardrobe_preview_only).isShown());
+                    assertFalse(wardrobe.findViewById(R.id.wardrobe_buy).isShown());
+                    try(Cursor receipt=isolated.rawQuery("SELECT price FROM purchases WHERE item_id='crown'",null)){
+                        assertTrue(receipt.moveToFirst());assertEquals(90,receipt.getInt(0));assertFalse(receipt.moveToNext());
+                    }
+                });
+                try(Cursor appearance=friends.rawQuery("SELECT hat FROM appearance WHERE friend=?",
+                        new String[]{String.valueOf(friend)})){
+                    assertTrue(appearance.moveToFirst());assertEquals("beret",appearance.getString(0));
+                }
+            }finally{runTestOnUiThread(()->wardrobe.store=initialStore);}
+        }
     }
 
     @Override protected void tearDown() throws Exception {
         try {
             getInstrumentation().runOnMainSync(()->{
-                if(shop!=null&&!shop.isDestroyed())shop.finish();
                 if(wardrobe!=null&&!wardrobe.isDestroyed())wardrobe.finish();
             });
             getInstrumentation().waitForIdleSync();

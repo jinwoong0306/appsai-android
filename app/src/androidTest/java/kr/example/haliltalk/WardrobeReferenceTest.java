@@ -158,9 +158,14 @@ public final class WardrobeReferenceTest extends GuestActivityTestCase {
                     View row=((ViewGroup)activity.findViewById(R.id.wardrobe_items)).findViewWithTag(locked);
                     assertNotNull(row);assertTrue(row.performClick());
                     assertEquals(View.VISIBLE,row.findViewById(R.id.choice_lock).getVisibility());
-                    assertNotNull(activity.ownershipDialog);assertTrue(activity.ownershipDialog.isShowing());
+                    assertTrue(activity.findViewById(R.id.wardrobe_preview_only).isShown());
+                    assertTrue(activity.findViewById(R.id.wardrobe_scene).getContentDescription().toString()
+                            .contains(CharacterCatalog.itemName(locked)));
+                    assertNull(activity.ownershipDialog);
                     assertFalse(activity.store.owns(locked));assertEquals(previous,activity.appearance[1]);
                     assertEquals(balance,activity.store.balance());
+                    assertTrue(activity.findViewById(R.id.wardrobe_buy).performClick());
+                    assertNotNull(activity.ownershipDialog);assertTrue(activity.ownershipDialog.isShowing());
                     assertEquals("study",scenes.getString(fixturePackage,"none"));
                 }finally{activity.store=originalStore;isolated.close();}
             });

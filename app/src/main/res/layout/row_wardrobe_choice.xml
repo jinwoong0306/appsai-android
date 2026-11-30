@@ -22,4 +22,6 @@
     </FrameLayout>
     <TextView android:id="@+id/choice_label" style="@style/WardrobeReferenceText"
         android:layout_marginTop="4dp" android:gravity="center"/>
+    <TextView android:id="@+id/wardrobe_item_price" style="@style/WardrobeReferenceText"
+        android:gravity="center" android:visibility="gone" android:importantForAccessibility="no"/>
 </LinearLayout>
