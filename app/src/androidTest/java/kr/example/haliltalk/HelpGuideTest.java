@@ -186,7 +186,7 @@ public final class HelpGuideTest extends GuestActivityTestCase {
         String[] topics={"home","journey","adventure","shop","wardrobe","goals","chat","settings"};
         String[][] expected={{"action","friend","unread","coins"},{"action","review","adventure"},
                 {"adventure","review","coins"},{"purchase","favorites"},
-                {"background","purchase"},{"goals","action","files"},{"chat","unread","goals"},
+                {"background","purchase","favorites"},{"goals","action","files"},{"chat","unread","goals"},
                 {"files","friend"}};
         for(int index=0;index<topics.length;index++) {
             open(topics[index]);

@@ -133,8 +133,8 @@
         <item>적립 후 앱 코인 잔액</item>
     </string-array>
     <string-array name="help_purchase_steps">
-        <item>상점에서 소품을 골라요</item>
-        <item>그림과 가격을 확인하고 원하는 소품의 구매를 눌러요.</item>
+        <item>꾸미기에서 소품을 골라요</item>
+        <item>가로 카테고리에서 잠긴 소품을 눌러 친구에게 미리 입혀 보고 가격을 확인해요.</item>
         <item>선택한 소품과 구매 버튼</item>
         <item>가격과 남을 코인을 확인해요</item>
         <item>구매 확인에서 비용과 잔액을 읽고 직접 구매를 확정해요.</item>
@@ -198,12 +198,12 @@
     <string name="help_files_details">목표 JSON 파일은 직접 고른 범위를 내보내고, 가져오기는 검증과 미리보기 뒤 확인한 목표를 추가해요. 기존 목표를 자동 덮어쓰지 않아요. 대화·사용량·XP·코인·소품 구매 권한·작은 행동·모험 기록은 목표 파일에 포함하지 않아요. 목표 내용이 담긴 파일은 공유할 대상을 직접 확인해요.</string>
     <string name="help_favorites_question">마음에 든 소품만 어떻게 보나요?</string>
     <string-array name="help_favorites_steps">
-        <item>소품 옆 하트를 눌러요</item>
-        <item>마음에 드는 소품마다 하트를 눌러요. 다시 누르면 해제돼요.</item>
-        <item>소품 목록 행의 하트 버튼</item>
+        <item>소품을 고른 뒤 하트를 눌러요</item>
+        <item>마음에 드는 소품을 선택하고 이름 옆의 하트를 눌러요. 다시 누르면 해제돼요.</item>
+        <item>선택한 소품 이름 옆의 하트 버튼</item>
         <item>상단 하트로 모아 봐요</item>
         <item>상단 하트를 누르면 지금 카테고리에서 하트를 누른 소품만 남아요. 한 번 더 누르면 전체 목록으로 돌아가요.</item>
-        <item>상점 상단의 하트 버튼</item>
+        <item>꾸미기 소품 목록 위의 하트 버튼</item>
     </string-array>
     <string name="help_favorites_details">하트는 현재 기기의 계정에 저장돼요. 하트를 눌러도 구매되거나 착용되지 않고 코인도 줄어들지 않아요.</string>
 </resources>

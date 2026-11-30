@@ -20,7 +20,7 @@ final class GuideCatalog {
             case "journey":return new String[]{"action","review","adventure"};
             case "adventure":return new String[]{"adventure","review","coins"};
             case "shop":return new String[]{"purchase","favorites"};
-            case "wardrobe":return new String[]{"background","purchase"};
+            case "wardrobe":return new String[]{"background","purchase","favorites"};
             case "goals":return new String[]{"goals","action","files"};
             case "chat":return new String[]{"chat","unread","goals"};
             case "settings":return new String[]{"files","friend"};
