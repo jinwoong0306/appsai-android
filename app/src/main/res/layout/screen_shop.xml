@@ -5,7 +5,6 @@
         <TextView style="@style/SectionTitle" android:layout_width="0dp" android:layout_weight="1" android:text="@string/shop_title"/>
         <ImageButton android:id="@+id/shop_favorites_toggle" style="@style/IconButton" android:src="@drawable/ic_heart" android:contentDescription="@string/shop_show_favorites"/>
         <ImageButton android:id="@+id/shop_help" style="@style/IconButton" android:src="@drawable/ic_help" android:contentDescription="@string/shop_help"/>
-        <ImageButton android:id="@+id/open_settings" style="@style/IconButton" android:src="@drawable/ic_settings" android:contentDescription="@string/settings_title"/>
     </LinearLayout>
     <ListView android:id="@+id/shop_list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:divider="@android:color/transparent" android:dividerHeight="8dp"/>
     <TextView android:id="@+id/shop_action_item" style="@style/SecondaryText" android:textStyle="bold" android:gravity="center"/>

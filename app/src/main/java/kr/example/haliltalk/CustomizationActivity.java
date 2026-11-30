@@ -60,7 +60,6 @@ public final class CustomizationActivity extends FeatureActivity {
         collection=new ShopCollectionStore(db);
         setContentView(R.layout.screen_customization);
         findViewById(R.id.wardrobe_scene).setClipToOutline(true);
-        findViewById(R.id.open_settings).setOnClickListener(v->confirmDiscard(this::openSettings));
         findViewById(R.id.wardrobe_friend).setOnClickListener(v->chooseFriend());
         findViewById(R.id.wardrobe_save).setOnClickListener(v->saveAppearance());
         findViewById(R.id.wardrobe_cancel).setOnClickListener(v->{

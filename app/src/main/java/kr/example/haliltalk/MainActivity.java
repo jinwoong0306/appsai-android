@@ -120,7 +120,6 @@ public class MainActivity extends Activity {
         ((CharacterView)findViewById(R.id.home_hero_reading)).setAppearance("reading","none","none","none");
         ((CharacterView)findViewById(R.id.home_hero_video)).setAppearance("video","none","none","none");
         ((CharacterView)findViewById(R.id.home_hero_fitness)).setAppearance("fitness","none","none","none");
-        findViewById(R.id.open_settings).setOnClickListener(v->startActivity(new Intent(this,SettingsActivity.class)));
         findViewById(R.id.home_help).setOnClickListener(v->HelpGuide.show(this,"home"));
         findViewById(R.id.home_guide_start).setOnClickListener(v->HelpGuide.show(this,"home"));
         findViewById(R.id.home_guide_skip).setOnClickListener(v->{
@@ -250,7 +249,6 @@ public class MainActivity extends Activity {
     void apps(){
         showingHome=false;showingApps=true;showingCharacter=false;setContentView(R.layout.screen_apps);
         BottomNavigation.bind(this,R.id.nav_apps,this::navigateTo);
-        findViewById(R.id.open_settings).setOnClickListener(v->startActivity(new Intent(this,SettingsActivity.class)));
         ((CharacterView)findViewById(R.id.picker_character)).setAppearance("chat","none","none","none");
         findViewById(R.id.apps_back).setOnClickListener(v->home());
         findViewById(R.id.apps_continue).setOnClickListener(v->choose(selectedPackage,selectedLabel));
@@ -315,6 +313,8 @@ public class MainActivity extends Activity {
             BottomNavigation.fadeBody(this);
         }else if(destination==R.id.nav_customize)
             startActivity(BottomNavigation.tabIntent(new Intent(this,CustomizationActivity.class)));
+        else if(destination==R.id.nav_settings)
+            startActivity(BottomNavigation.tabIntent(new Intent(this,SettingsActivity.class)));
     }
     void startNewFriend(){selectedPackage="";selectedLabel="";query="";apps();}
     @Override protected void onNewIntent(Intent intent){

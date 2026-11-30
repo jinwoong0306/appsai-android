@@ -53,7 +53,6 @@ public final class ShopActivity extends FeatureActivity {
         else if(CharacterCatalog.slotFor(getIntent().getStringExtra("item_id"))!=null)
             selected=getIntent().getStringExtra("item_id");
         setContentView(R.layout.screen_shop);
-        findViewById(R.id.open_settings).setOnClickListener(v->openSettings());
         findViewById(R.id.shop_help).setOnClickListener(v->HelpGuide.show(this,"shop"));
         findViewById(R.id.shop_back).setOnClickListener(v->finish());
         findViewById(R.id.shop_favorites_toggle).setOnClickListener(v->{

@@ -1,8 +1,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Page" android:orientation="vertical">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-        <ImageButton android:id="@+id/settings_back" style="@style/IconButton" android:src="@drawable/ic_back" android:contentDescription="@string/navigate_back"/>
-        <TextView style="@style/SectionTitle" android:layout_width="0dp" android:layout_weight="1" android:gravity="center" android:text="@string/settings_title"/>
+        <TextView style="@style/PageTitle" android:layout_width="0dp" android:layout_weight="1"
+            android:text="@string/settings_title"/>
         <ImageButton android:id="@+id/feature_help" style="@style/IconButton"
             android:src="@drawable/ic_help" android:contentDescription="@string/help_open"/>
     </LinearLayout>
@@ -26,4 +26,5 @@
             <Button android:id="@+id/font_licenses" style="@style/SecondaryButton" android:text="@string/font_licenses"/>
         </LinearLayout>
     </ScrollView>
+    <include layout="@layout/bottom_navigation"/>
 </LinearLayout>

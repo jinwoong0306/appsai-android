@@ -87,6 +87,10 @@ public final class CustomizationFlowTest extends GuestActivityTestCase {
             getInstrumentation().waitForIdleSync();
             runTestOnUiThread(()->{
                 assertNotNull(activity.findViewById(R.id.usage_settings));
+                LinearLayout tabs=activity.findViewById(R.id.bottom_navigation);
+                assertEquals(4,tabs.getChildCount());
+                assertEquals(R.id.nav_settings,tabs.getChildAt(3).getId());
+                assertTrue(tabs.getChildAt(3).isSelected());
                 activity.findViewById(R.id.add_friend).performClick();
             });
             MainActivity main=(MainActivity)getInstrumentation().waitForMonitorWithTimeout(monitor,5000);
@@ -95,7 +99,7 @@ public final class CustomizationFlowTest extends GuestActivityTestCase {
                 assertTrue(main.showingApps);main.home();
                 assertNull(main.findViewById(R.id.add_friend));
                 assertNull(main.findViewById(R.id.usage_settings));
-                assertNotNull(main.findViewById(R.id.open_settings));main.finish();
+                assertNotNull(main.findViewById(R.id.nav_settings));main.finish();
             });
         } finally {
             getInstrumentation().removeMonitor(monitor);

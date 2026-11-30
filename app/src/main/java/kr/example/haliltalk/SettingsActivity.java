@@ -16,7 +16,8 @@ public final class SettingsActivity extends FeatureActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.screen_settings);
-        findViewById(R.id.settings_back).setOnClickListener(view->finish());
+        BottomNavigation.bind(this,R.id.nav_settings,this::navigateFeature);
+        BottomNavigation.animateTabArrival(this,getIntent());
         findViewById(R.id.settings_usage_alert).setOnClickListener(view ->
                 startActivity(new Intent(this, UsageThresholdActivity.class)));
         findViewById(R.id.add_friend).setOnClickListener(view->{

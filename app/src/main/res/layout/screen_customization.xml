@@ -8,9 +8,6 @@
         <TextView style="@style/WardrobeReferenceSection" android:layout_width="0dp"
             android:layout_weight="1" android:layout_marginTop="8dp" android:layout_marginBottom="8dp"
             android:textSize="20sp" android:gravity="start" android:text="@string/customize_title"/>
-        <ImageButton android:id="@+id/open_settings" style="@style/IconButton"
-            android:src="@drawable/ic_settings" android:tint="@color/reference_ink"
-            android:contentDescription="@string/settings_title" android:tooltipText="@string/settings_title"/>
         <ImageButton android:id="@+id/feature_help" style="@style/IconButton"
             android:src="@drawable/ic_help" android:contentDescription="@string/help_open"/>
     </LinearLayout>

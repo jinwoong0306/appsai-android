@@ -7,8 +7,6 @@
             android:drawableStart="@drawable/ic_back" android:contentDescription="@string/navigate_back"/>
         <TextView style="@style/SectionTitle" android:layout_width="0dp" android:layout_weight="1"
             android:layout_marginTop="0dp" android:layout_marginBottom="0dp" android:text="@string/available_apps"/>
-        <ImageButton android:id="@+id/open_settings" style="@style/IconButton"
-            android:src="@drawable/ic_settings" android:contentDescription="@string/settings_title"/>
     </LinearLayout>
     <GridLayout android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:columnCount="2" android:rowCount="1">

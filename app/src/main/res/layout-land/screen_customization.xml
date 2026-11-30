@@ -5,8 +5,6 @@
         android:orientation="horizontal" android:gravity="center_vertical">
         <TextView style="@style/SectionTitle" android:layout_width="0dp" android:layout_weight="1"
             android:layout_marginTop="0dp" android:layout_marginBottom="0dp" android:text="@string/customize_title"/>
-        <ImageButton android:id="@+id/open_settings" style="@style/IconButton"
-            android:src="@drawable/ic_settings" android:contentDescription="@string/settings_title"/>
         <ImageButton android:id="@+id/feature_help" style="@style/IconButton"
             android:src="@drawable/ic_help" android:contentDescription="@string/help_open"/>
     </LinearLayout>
