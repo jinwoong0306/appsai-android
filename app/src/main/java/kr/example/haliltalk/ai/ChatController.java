@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.concurrent.Executor;
 import kr.example.haliltalk.data.FriendsDatabase;
 import kr.example.haliltalk.data.GoalStore;
+import kr.example.haliltalk.data.UsageCheckInStore;
 
 /** Application-scoped requests survive Activity rotation and navigation. Call on the main thread. */
 public final class ChatController implements AutoCloseable {
@@ -44,6 +45,9 @@ public final class ChatController implements AutoCloseable {
         this.service = service;
         preferences = context.getSharedPreferences(
                 kr.example.haliltalk.auth.AccountSession.preferencesName(context, "ai_chat_consent"), Context.MODE_PRIVATE);
+        db.execSQL("CREATE TABLE IF NOT EXISTS checkin_replies("
+                +"user_message INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,"
+                +"checkin_message INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE)");
         // Process death cannot prove whether a remote response arrived. Never silently resend.
         db.execSQL("UPDATE chat_requests SET state='failed',error='interrupted' WHERE state='pending'");
     }
@@ -56,6 +60,7 @@ public final class ChatController implements AutoCloseable {
     }
     public void addListener(Runnable listener) { listeners.add(listener); }
     public void removeListener(Runnable listener) { listeners.remove(listener); }
+    public void refreshLocalHistory() { if (!closed) changed(); }
     private void changed() { for (Runnable listener : new ArrayList<>(listeners)) listener.run(); }
 
     public static final class Request {
@@ -75,13 +80,35 @@ public final class ChatController implements AutoCloseable {
     }
 
     public boolean send(int friend, String text) {
+        return send(friend, text, 0);
+    }
+
+    /** Zero infers the immediately preceding notice; a positive ID explicitly selects a local notice. */
+    public boolean send(int friend, String text, long replyToCheckIn) {
         if (closed) return false;
         text = text.trim();
         if (!hasConsent() || !isConfigured() || text.isEmpty() || text.length() > MAX_MESSAGE_CHARS
-                || openRequest(friend) != null) return false;
+                || replyToCheckIn < 0 || openRequest(friend) != null) return false;
         long message;
         db.beginTransaction();
         try {
+            long checkIn = replyToCheckIn;
+            if (checkIn == 0) {
+                try (Cursor cursor = db.rawQuery("SELECT id FROM messages WHERE friend=? ORDER BY id DESC LIMIT 1",
+                        new String[]{""+friend})) {
+                    if (cursor.moveToFirst()) checkIn = cursor.getLong(0);
+                }
+            }
+            boolean eligible = false;
+            if (checkIn > 0) {
+                try (Cursor cursor = db.rawQuery("SELECT 1 FROM messages m WHERE m.id=? AND m.friend=?"
+                        +" AND m.is_user=0 AND (CAST(? AS INTEGER) > 0 OR NOT EXISTS"
+                        +"(SELECT 1 FROM checkin_replies r WHERE r.checkin_message=m.id))",
+                        new String[]{""+checkIn, ""+friend, ""+replyToCheckIn})) {
+                    eligible = cursor.moveToFirst() && UsageCheckInStore.isCheckIn(db, checkIn);
+                }
+            }
+            if (replyToCheckIn > 0 && !eligible) return false;
             ContentValues values = new ContentValues();
             values.put("friend", friend); values.put("content", text); values.put("is_user", 1);
             values.put("created", System.currentTimeMillis());
@@ -89,6 +116,11 @@ public final class ChatController implements AutoCloseable {
             ContentValues request = new ContentValues();
             request.put("user_message", message); request.put("friend", friend); request.put("state", "failed");
             db.insertOrThrow("chat_requests", null, request);
+            if (eligible) {
+                ContentValues association = new ContentValues();
+                association.put("user_message", message); association.put("checkin_message", checkIn);
+                db.insertOrThrow("checkin_replies", null, association);
+            }
             db.execSQL("UPDATE friends SET xp=xp+1 WHERE id=?", new Object[]{friend});
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
@@ -173,6 +205,25 @@ public final class ChatController implements AutoCloseable {
             if (original.length()+summary.length() <= MAX_MESSAGE_CHARS
                     && chars+summary.length() <= MAX_CONTEXT_CHARS) {
                 turns.set(last, new AiChatService.Turn(true, summary+original));
+                chars += summary.length();
+            }
+        }
+        // Anchor to the stored reply, so later notices cannot change a retry's association.
+        // The local notice and its usage metadata never enter the outbound conversation.
+        if (!turns.isEmpty()) {
+            try (Cursor cursor = db.rawQuery("SELECT r.checkin_message FROM checkin_replies r"
+                    +" JOIN messages m ON m.id=r.checkin_message AND m.friend=? AND m.is_user=0"
+                    +" WHERE r.user_message=?", new String[]{""+friend, ""+message})) {
+                if (cursor.moveToFirst()
+                        && UsageCheckInStore.isCheckIn(db, cursor.getLong(0))) {
+                    String cue = "친구가 앞서 도움이 필요한지 물었습니다. 다음은 그 질문에 대한 사용자의 답변입니다.\n";
+                    int last = turns.size()-1;
+                    String original = turns.get(last).text;
+                    if (original.length()+cue.length() <= MAX_MESSAGE_CHARS
+                            && chars+cue.length() <= MAX_CONTEXT_CHARS) {
+                        turns.set(last, new AiChatService.Turn(true, cue+original));
+                    }
+                }
             }
         }
         return Collections.unmodifiableList(turns);

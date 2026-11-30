@@ -1,0 +1,13 @@
+<resources>
+    <string name="checkin_done">다 했어</string>
+    <string name="checkin_more">조금 더 할래</string>
+    <string name="checkin_leisure">그냥 보는 중이야</string>
+    <string name="checkin_mute">오늘은 그만 묻기</string>
+    <string name="checkin_five_more">5분 더</string>
+    <string name="checkin_ten_more">10분 더</string>
+    <string name="checkin_goal_confirm">이대로 저장할래</string>
+    <string name="checkin_goal_cancel">저장 안 할래</string>
+    <string name="checkin_goal_preview">오늘 할 일 제안: %1$s</string>
+    <string name="checkin_finished">마쳤어</string>
+    <string name="checkin_not_yet">아직이야</string>
+</resources>

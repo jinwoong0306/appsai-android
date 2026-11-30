@@ -17,6 +17,8 @@ public final class SettingsActivity extends FeatureActivity {
         super.onCreate(state);
         setContentView(R.layout.screen_settings);
         findViewById(R.id.settings_back).setOnClickListener(view->finish());
+        findViewById(R.id.settings_usage_alert).setOnClickListener(view ->
+                startActivity(new Intent(this, UsageThresholdActivity.class)));
         findViewById(R.id.add_friend).setOnClickListener(view->{
             startActivity(new Intent(this,MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)

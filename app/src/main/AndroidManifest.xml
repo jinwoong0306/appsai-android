@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
     <application android:name=".ChatApplication" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="@string/app_name" android:icon="@drawable/ic_app" android:usesCleartextTraffic="false" android:allowBackup="false">
+        <activity android:name=".UsageThresholdActivity" android:exported="false" />
+        <service android:name=".UsageThresholdJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".GoalsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".TransferActivity" android:exported="false" />
