@@ -49,7 +49,6 @@ appsai-android/
 │  ├─ ROADMAP.md       # 개발 순서와 팀 작업
 │  ├─ STATUS.md        # 실제 구현·검증 상태
 │  └─ SOURCES.md       # 오픈소스·리소스 출처 기록
-├─ scripts/verify_mvp.py  # 에뮬레이터 UI 검증, 실행 전 주의사항 확인
 ├─ .github/            # 이슈·PR 양식, CODEOWNERS, Android 빌드 작업
 ├─ CONTRIBUTING.md     # 3인 팀 협업과 관리자 확인 목록
 ├─ GUIDE.md            # 수업 요건·평가·제출 안내
@@ -73,5 +72,3 @@ appsai-android/
 - [오픈소스와 리소스 출처](docs/SOURCES.md)
 
 팀원은 각자 실제 개발 작업을 진행하고 변경 이유와 테스트 결과를 기록합니다. API 키, 로컬 SDK 설정, 개인정보 및 빌드 산출물은 저장소에 올리지 않습니다.
-
-**검증 스크립트 주의:** `scripts/verify_mvp.py`는 연결된 기기의 이 앱 데이터를 초기화합니다. 실제 사용자 데이터가 없는 테스트 전용 에뮬레이터에서만 실행하세요.

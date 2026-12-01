@@ -1,6 +1,6 @@
 # 저장소 파일 구조
 
-기준: 2026-11-02, GitHub `main`의 `36e6720` 커밋과 이번 문서 변경. 아래 트리는 **문서 게시 후 main**의 구조다. 다른 브랜치와 로컬 작업은 main에 올라온 파일처럼 취급하지 않는다.
+기준: 2026-11-02의 GitHub `main` 구조를 기록한 문서다. 이후 제거된 초기 검증 스크립트는 생략했다. 다른 브랜치와 로컬 작업은 main에 올라온 파일처럼 취급하지 않는다.
 
 ## GitHub main: 문서 게시 후 파일
 
@@ -19,7 +19,6 @@ project/ (GitHub: appsai-android)
 │  ├─ ROADMAP.md                # 기능 개발 순서와 완료 기준
 │  ├─ SOURCES.md                # 외부 리소스의 출처
 │  └─ STATUS.md                 # 실제 확인한 구현·검증 상태
-├─ scripts/verify_mvp.py        # 테스트 전용 에뮬레이터 검증
 ├─ .github/
 │  ├─ CODEOWNERS
 │  ├─ ISSUE_TEMPLATE/           # 버그·기능 이슈 양식
@@ -60,6 +59,6 @@ project/ (GitHub: appsai-android)
 | 소스·이미지 라이선스 | `docs/SOURCES.md` |
 | 수업 요구·제출 | `GUIDE.md`; 후속 공지는 e-class 원문 확인 |
 
-`local.properties`, API 키·토큰, 앱 사용 기록·대화·SQLite 원본, `build/`·APK·임시 캡처는 공개 저장소에 올리지 않는다. `scripts/verify_mvp.py`는 연결된 앱 데이터를 초기화하므로 **데이터가 없는 테스트 전용 에뮬레이터에서만** 실행한다.
+`local.properties`, API 키·토큰, 앱 사용 기록·대화·SQLite 원본, `build/`·APK·임시 캡처는 공개 저장소에 올리지 않는다.
 
 실제 폴더 재배치와 반영 순서는 [프로젝트 구조 정리 계획](PROJECT_STRUCTURE_PLAN.md)을 따른다. 이 문서의 트리는 새 구조를 이미 구현했다는 뜻이 아니다.

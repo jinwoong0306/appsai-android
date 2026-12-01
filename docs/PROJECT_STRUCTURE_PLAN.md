@@ -33,7 +33,6 @@ project/
 ├─ app-picker-probe/                         # 별도 검증 앱; 필요성 검토 후 유지/정리
 ├─ 캐릭터_에셋/                              # 제작 원본 후보; 공개 범위 결정 전 로컬
 ├─ docs/                                     # 설계·계획·상태·출처 (현재는 평면 구조 유지)
-├─ scripts/                                  # 검증 스크립트, 데이터 초기화 주의
 ├─ .github/                                  # 이슈·PR·빌드 워크플로
 └─ Gradle Wrapper 및 루트 설정
 ```
@@ -60,4 +59,4 @@ project/
 - `docs/`는 현재 규모에서 세부 폴더로 쪼개지 않는다. 문서 수나 담당 경계가 실제로 늘 때만 재분류한다.
 - `local.properties`, 비밀 키·토큰, 개인 사용량/대화/DB, 빌드 폴더·APK·테스트 캡처는 업로드하지 않는다. 다른 작업의 미커밋 변경을 정리 목적으로 되돌리거나 함께 커밋하지 않는다.
 
-변경 후 기본 확인 명령은 `gradlew.bat :app:assembleDebug :app:connectedDebugAndroidTest --offline`과 `gradlew.bat :app:lintDebug --offline`(캐시가 준비된 PC 기준)이다. 현재 로컬 기록의 본체 lint에는 기존 `PACKAGE_USAGE_STATS` 관련 오류가 남아 있으므로, 구조 변경만으로 통과했다고 주장하지 않는다. 데이터 초기화 가능성이 있는 `scripts/verify_mvp.py`는 개인 데이터가 없는 테스트 전용 에뮬레이터에서만 실행한다.
+변경 후 기본 확인 명령은 `gradlew.bat :app:assembleDebug :app:connectedDebugAndroidTest --offline`과 `gradlew.bat :app:lintDebug --offline`(캐시가 준비된 PC 기준)이다. 현재 로컬 기록의 본체 lint에는 기존 `PACKAGE_USAGE_STATS` 관련 오류가 남아 있으므로, 구조 변경만으로 통과했다고 주장하지 않는다.
